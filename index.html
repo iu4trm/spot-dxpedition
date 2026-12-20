@@ -1,0 +1,1797 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="DXpedition spots filtered by how close the spotter is to you: same country, same CQ zone, same time zone or same continent. If a ham near you worked the expedition, propagation from your area is open."
+    />
+    <link rel="icon" href="data:," />
+    <title>DXpedition Spots</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef2f6;
+        --surface: #ffffff;
+        --surface-alt: #e3eaf1;
+        --text: #14202e;
+        --dim: #5a6a7c;
+        --border: #d3dde7;
+        --accent: #a86e08;
+        --accent-strong: #8f5d05;
+        --on-accent: #ffffff;
+        --signal: #0d7a52;
+        --signal-bg: #e0f3ea;
+        --danger: #b3261e;
+        --map-ocean: #cfdfec;
+        --map-land: #f4ecd8;
+        --map-coast: #8aa3b8;
+        --map-night: rgba(13, 27, 62, 0.52);
+        --map-grayline: rgba(242, 150, 30, 0.45);
+        --fair: #9a6206;
+        --fair-bg: #f7ead2;
+        --poor: #b3261e;
+        --poor-bg: #f9e3e1;
+        --radius: 14px;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1017;
+          --surface: #151d29;
+          --surface-alt: #1e2939;
+          --text: #e9eff6;
+          --dim: #93a3b5;
+          --border: #29374a;
+          --accent: #f2b13c;
+          --accent-strong: #f2b13c;
+          --on-accent: #1c1305;
+          --signal: #3ed598;
+          --signal-bg: #11301f;
+          --danger: #ff8a80;
+          --map-ocean: #16283d;
+          --map-land: #3d4a3a;
+          --map-coast: #5f7d99;
+          --map-night: rgba(2, 6, 20, 0.62);
+          --map-grayline: rgba(242, 150, 30, 0.42);
+          --fair: #f2b13c;
+          --fair-bg: #3a2c10;
+          --poor: #ff8a80;
+          --poor-bg: #3d1a17;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; min-height: 2.25rem; }
+      button:disabled { cursor: default; }
+      main { max-width: 760px; margin: 0 auto; padding: 0 16px 40px; }
+
+      /* Frequency-dial strip across the top */
+      .dial {
+        height: 26px;
+        background:
+          repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 14px) bottom / 100% 9px no-repeat,
+          repeating-linear-gradient(to right, var(--dim) 0 1px, transparent 1px 70px) bottom / 100% 16px no-repeat;
+        opacity: .55;
+      }
+
+      header { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 18px 0 6px; }
+      h1 { margin: 0; font-size: 1.9rem; line-height: 1.1; letter-spacing: -0.02em; }
+      h1 .dx { color: var(--accent-strong); }
+      .idea { margin: 8px 0 0; font-size: 1.02rem; color: var(--dim); max-width: 34em; }
+      .idea strong { color: var(--text); font-weight: 650; }
+      .byline { margin: 10px 0 0; font-size: .95rem; color: var(--dim); }
+      .byline strong { color: var(--text); font-weight: 700; }
+      .byline .call { font-family: var(--mono); font-weight: 800; color: var(--accent-strong); letter-spacing: .03em; }
+      .refresh {
+        flex-shrink: 0;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 700;
+        padding: 10px 18px;
+        min-height: 44px;
+      }
+      .refresh:disabled { opacity: .55; }
+
+      .callsign-box {
+        margin-top: 18px;
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+      }
+      .callsign-box label { display: block; font-weight: 700; }
+      .callsign-row { display: flex; gap: 8px; margin-top: 8px; }
+      .callsign-row input {
+        flex: 1; min-width: 0;
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        padding: 9px 14px;
+        min-height: 48px;
+      }
+      .callsign-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      .callsign-row button {
+        flex-shrink: 0;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 700;
+        padding: 10px 20px;
+        min-height: 48px;
+      }
+      .reference { margin: 10px 0 0; font-size: .98rem; }
+      .reference strong { font-family: var(--mono); }
+      .reference .approx { color: var(--dim); font-size: .86rem; display: block; margin-top: 2px; }
+      .callsign-error { margin: 10px 0 0; color: var(--danger); font-weight: 600; font-size: .94rem; }
+
+      .selector {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        margin-top: 14px;
+        padding: 4px;
+        border-radius: calc(var(--radius) + 4px);
+        background: var(--surface-alt);
+      }
+      .selector button {
+        border: 0;
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--dim);
+        padding: 9px 4px 8px;
+        min-height: 52px;
+        text-align: center;
+      }
+      .selector button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 700;
+      }
+      .selector .label { display: block; font-size: 1rem; line-height: 1.2; }
+      .selector .hint { display: block; font-size: .74rem; line-height: 1.25; opacity: .85; margin-top: 2px; }
+      .selector .count { font-family: var(--mono); font-weight: 700; }
+
+      .status { margin: 10px 2px 0; font-size: .82rem; color: var(--dim); }
+      .status .dot {
+        display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--signal); margin-right: 6px; vertical-align: 1px;
+      }
+      .status .dot.off { background: var(--danger); }
+
+      h2 {
+        margin: 26px 0 10px;
+        font-size: .85rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      h2.plain { font-size: 1.15rem; letter-spacing: 0; text-transform: none; color: var(--text); }
+
+      .onair { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+      .onair li {
+        background: var(--signal-bg);
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-family: var(--mono);
+        font-size: .92rem;
+      }
+      .onair .call { font-weight: 800; color: var(--signal); }
+      .onair .when { color: var(--dim); font-family: inherit; font-size: .85rem; }
+
+      .spots {
+        list-style: none; margin: 0; padding: 0;
+        background: var(--surface);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .spots li { display: flex; gap: 14px; padding: 13px 16px; }
+      .spots li + li { border-top: 1px solid var(--border); }
+      .spots li.same-country { background: color-mix(in srgb, var(--signal-bg) 55%, transparent); }
+      .spot-time { width: 74px; flex-shrink: 0; text-align: right; padding-top: 3px; }
+      .spot-time .clock { font-family: var(--mono); font-size: 1.02rem; font-weight: 700; }
+      .spot-time .clock small { color: var(--dim); font-weight: 400; font-size: .72rem; }
+      .spot-time .local { font-family: var(--mono); font-size: .8rem; color: var(--dim); }
+      .spot-time .ago { font-size: .76rem; color: var(--dim); }
+      .spot-body { min-width: 0; flex: 1; }
+      .spot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; }
+      .dxcall { font-family: var(--mono); font-size: 1.3rem; font-weight: 800; color: var(--accent-strong); }
+      .entity { color: var(--dim); font-size: .94rem; }
+      .freq { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; }
+      .freq small { color: var(--dim); font-weight: 400; font-size: .78rem; }
+      .chip {
+        background: var(--surface-alt);
+        border-radius: 6px;
+        padding: 2px 7px;
+        font-family: var(--mono);
+        font-size: .78rem;
+        font-weight: 700;
+        align-self: center;
+      }
+      .spot-sub { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; font-size: .92rem; }
+      .spot-sub .by { color: var(--dim); }
+      .spotter { font-family: var(--mono); font-weight: 700; }
+      .spotter.home { color: var(--signal); }
+      .home-badge {
+        background: var(--signal); color: #fff;
+        border-radius: 5px; padding: 1px 6px;
+        font-size: .72rem; font-weight: 800; letter-spacing: .04em;
+      }
+      @media (prefers-color-scheme: dark) { .home-badge { color: #06281a; } }
+      .spotter-country { color: var(--dim); }
+      .comment { color: var(--dim); overflow-wrap: anywhere; }
+
+      .empty {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 26px 20px;
+        text-align: center;
+      }
+      .empty p { margin: 0; font-weight: 600; }
+      .empty .sub { margin-top: 6px; font-weight: 400; color: var(--dim); font-size: .94rem; }
+      .empty button {
+        margin-top: 14px; border: 0; border-radius: var(--radius);
+        background: var(--accent); color: var(--on-accent);
+        font-weight: 700; padding: 10px 18px; min-height: 44px;
+      }
+      .empty button:disabled { opacity: .55; }
+
+      .expeditions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      @media (min-width: 560px) { .expeditions { grid-template-columns: 1fr 1fr; } }
+      .expeditions li {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+      }
+      .expeditions li.concluded { opacity: .55; }
+      .exp-call { font-family: var(--mono); font-size: 1.12rem; font-weight: 800; }
+      .exp-entity { color: var(--dim); font-size: .94rem; margin-left: 6px; }
+      .exp-end { color: var(--dim); font-size: .9rem; margin-top: 1px; }
+      .exp-spots { color: var(--signal); font-weight: 700; font-size: .9rem; margin-top: 3px; }
+      .exp-none { color: var(--dim); font-size: .9rem; margin-top: 3px; }
+
+      .prop-card, .map-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+      }
+      .indices {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .index {
+        background: var(--bg);
+        border-radius: 10px;
+        padding: 9px 10px;
+        text-align: center;
+      }
+      .index .name {
+        display: block; font-size: .72rem; font-weight: 700;
+        letter-spacing: .05em; text-transform: uppercase; color: var(--dim);
+      }
+      .index .value {
+        display: block; font-family: var(--mono);
+        font-size: 1.35rem; font-weight: 800; line-height: 1.25;
+      }
+      .index .unit { display: block; font-size: .72rem; color: var(--dim); }
+      .prop-reading { margin: 12px 0 0; font-size: .98rem; }
+      .prop-reading strong { font-weight: 700; }
+      .bands {
+        list-style: none; margin: 12px 0 0; padding: 0;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      }
+      .bands li {
+        border-radius: 10px; padding: 7px 6px; text-align: center;
+        font-family: var(--mono); font-size: .92rem; font-weight: 700;
+      }
+      .bands .quality { display: block; font-family: inherit; font-size: .78rem; font-weight: 700; }
+      .bands li.good { background: var(--signal-bg); color: var(--signal); }
+      .bands li.fair { background: var(--fair-bg); color: var(--fair); }
+      .bands li.poor { background: var(--poor-bg); color: var(--poor); }
+      .prop-note, .grayline-info { margin: 12px 0 0; font-size: .86rem; color: var(--dim); }
+      .prop-note a { color: inherit; }
+      .grayline-info { font-size: .94rem; color: var(--text); }
+      .grayline-info .dim { color: var(--dim); font-size: .86rem; }
+      .map-card { padding: 10px; }
+      #grayline-map {
+        display: block; width: 100%; height: auto;
+        aspect-ratio: 360 / 167;
+        border-radius: 8px;
+      }
+      .map-legend {
+        display: flex; flex-wrap: wrap; gap: 4px 16px;
+        margin: 10px 4px 2px; font-size: .82rem; color: var(--dim);
+      }
+      .map-legend .swatch {
+        display: inline-block; width: 10px; height: 10px;
+        border-radius: 50%; margin-right: 5px; vertical-align: -1px;
+      }
+      .map-legend .swatch.band { border-radius: 3px; width: 16px; }
+      .map-card .grayline-info { margin: 8px 4px 4px; }
+
+      footer {
+        margin-top: 34px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        color: var(--dim);
+        font-size: .86rem;
+        text-align: center;
+      }
+      footer p { margin: 3px 0; }
+      footer a { color: inherit; }
+
+      @media (max-width: 480px) {
+        header { display: block; }
+        .refresh { margin-top: 14px; }
+        h1 { font-size: 1.6rem; }
+        .selector { grid-template-columns: repeat(2, 1fr); }
+        .selector .label { font-size: .92rem; }
+        .selector .hint { font-size: .68rem; }
+        .spot-time { width: 64px; }
+        .spots li { padding: 12px 13px; gap: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dial" aria-hidden="true"></div>
+    <main>
+      <header>
+        <div>
+          <h1><span class="dx">DXpedition</span> Spots</h1>
+          <p class="idea">
+            DX cluster spots filtered by how close the spotter is to you:
+            <strong>if a ham near you worked the expedition, propagation from your area
+            is open</strong> on that band and mode. No guesswork, just go.
+          </p>
+          <p class="byline">by <strong>Massimiliano Losini</strong>, <span class="call">IU4TRM</span></p>
+        </div>
+        <button type="button" class="refresh" id="refresh">Refresh</button>
+      </header>
+
+      <form class="callsign-box" id="callsign-form">
+        <label for="callsign">Your callsign</label>
+        <div class="callsign-row">
+          <input id="callsign" type="text" placeholder="e.g. IU4TRM" autocomplete="off"
+            autocapitalize="characters" spellcheck="false" maxlength="20" />
+          <button type="submit">Apply</button>
+        </div>
+        <p class="reference" id="reference"></p>
+        <p class="callsign-error" id="callsign-error" role="alert" hidden></p>
+      </form>
+
+      <div class="selector" role="group" aria-label="Spotter filter">
+        <button type="button" data-selector="country" aria-pressed="false">
+          <span class="label">Same country</span>
+          <span class="hint"><span data-hint="country">Italy</span> · <span class="count" data-count="country">–</span></span>
+        </button>
+        <button type="button" data-selector="cq" aria-pressed="false">
+          <span class="label">Same CQ zone</span>
+          <span class="hint"><span data-hint="cq">CQ zone 15</span> · <span class="count" data-count="cq">–</span></span>
+        </button>
+        <button type="button" data-selector="timezone" aria-pressed="true">
+          <span class="label">Same time zone</span>
+          <span class="hint"><span data-hint="timezone">UTC+1</span> · <span class="count" data-count="timezone">–</span></span>
+        </button>
+        <button type="button" data-selector="continent" aria-pressed="false">
+          <span class="label">Same continent</span>
+          <span class="hint"><span data-hint="continent">Europe</span> · <span class="count" data-count="continent">–</span></span>
+        </button>
+      </div>
+
+      <p class="status" role="status" id="status">
+        <span class="dot" id="status-dot"></span><span id="status-text">Loading spots from the HamQTH cluster…</span>
+      </p>
+
+      <section id="onair-section" aria-label="Expeditions on the air now" hidden>
+        <h2>On the air now</h2>
+        <ul class="onair" id="onair"></ul>
+      </section>
+
+      <section aria-label="Recent spots">
+        <h2>Spots from the last 6 hours</h2>
+        <div id="spots-container">
+          <div class="empty"><p>Loading spots…</p></div>
+        </div>
+      </section>
+
+      <section aria-label="Propagation now">
+        <h2>Propagation now</h2>
+        <div class="prop-card" id="propagation">
+          <p class="prop-reading">Loading solar and geomagnetic indices from NOAA SWPC…</p>
+        </div>
+      </section>
+
+      <section aria-label="Grayline map">
+        <h2>Grayline</h2>
+        <div class="map-card">
+          <canvas id="grayline-map" role="img"
+            aria-label="World map with the night side shaded and the grayline band highlighted along the day-night terminator"></canvas>
+          <div class="map-legend" aria-hidden="true">
+            <span><span class="swatch" style="background:var(--signal)"></span>Your reference</span>
+            <span><span class="swatch" style="background:var(--accent)"></span>Expeditions</span>
+            <span><span class="swatch band" style="background:var(--map-grayline)"></span>Grayline</span>
+            <span><span class="swatch band" style="background:var(--map-night)"></span>Night</span>
+          </div>
+          <p class="grayline-info" id="grayline-info"></p>
+        </div>
+      </section>
+
+      <section aria-label="Monitored expeditions">
+        <h2 class="plain">Monitored expeditions</h2>
+        <ul class="expeditions" id="expeditions"></ul>
+      </section>
+
+      <footer>
+        <p>Times in <strong>UTC</strong>, with your local time underneath. Spot data from the public
+          <a href="https://www.hamqth.com" target="_blank" rel="noopener">HamQTH</a> cluster,
+          refreshed every minute.</p>
+        <p>A free page, home-made by <strong>Massimiliano Losini, IU4TRM</strong> ·
+          <a href="mailto:iu4trm@gmail.com">iu4trm@gmail.com</a>. 73!</p>
+      </footer>
+    </main>
+
+    <script>
+      "use strict";
+
+      // Active DXpeditions baked into the page: callsign, DXCC entity, end date.
+      var EXPEDITIONS = [
+        { callsign: "5R8IC", entity: "Madagascar", endDate: "2026-12-20", lat: -19, lon: 47 },
+        { callsign: "5X7W", entity: "Uganda", endDate: "2026-12-29", lat: 0.3, lon: 32.6 },
+        { callsign: "XU7O", entity: "Cambodia", endDate: "2026-12-31", lat: 12.5, lon: 105 },
+        { callsign: "VP8TAB", entity: "Falkland Islands", endDate: "2027-01-06", lat: -51.7, lon: -58.8 },
+        { callsign: "VP8TAA", entity: "Falkland Islands", endDate: "2026-12-31", lat: -51.7, lon: -58.8 },
+        { callsign: "VP8THW", entity: "Falkland Islands", endDate: "2027-01-02", lat: -51.7, lon: -58.8 },
+        { callsign: "VP8DPD", entity: "Falkland Islands", endDate: "2027-01-20", lat: -51.7, lon: -58.8 },
+        { callsign: "C93PA", entity: "Mozambique", endDate: "2027-01-31", lat: -19.8, lon: 34.9 },
+        { callsign: "9L1BXU", entity: "Sierra Leone", endDate: "2026-12-22", lat: 8.5, lon: -11.8 },
+        { callsign: "ZD7LC", entity: "Saint Helena", endDate: "2027-01-01", lat: -16, lon: -5.7 },
+        { callsign: "A33AA", entity: "Tonga", endDate: "2027-01-05", lat: -21.1, lon: -175.2 },
+        { callsign: "6W1RD", entity: "Senegal", endDate: "2027-01-15", lat: 14.4, lon: -14.5 },
+        { callsign: "ZS7ANF", entity: "Antarctica", endDate: "2027-02-20", lat: -75, lon: 0 },
+        { callsign: "FT4YM", entity: "Antarctica", endDate: "2027-02-20", lat: -75, lon: 0 },
+        { callsign: "RI1ANI", entity: "Antarctica", endDate: "2027-01-05", lat: -75, lon: 0 }
+      ];
+
+      // Callsign prefix table: [prefixes, country, CQ zone, standard UTC offset, continent].
+      // Prefix tokens may be ranges ("DA-DR"). Longest matching prefix wins, so
+      // specific entries (EA8, HB0, TK...) override the general country prefix.
+      // CQ zone and offset are one representative value per country: approximate
+      // for large countries spanning several zones or time zones.
+      var PREFIX_TABLE = [
+        // Europe
+        ["I IA-IZ", "Italy", 15, 1, "EU"],
+        ["IS0 IM0", "Sardinia (Italy)", 15, 1, "EU"],
+        ["HV", "Vatican City", 15, 1, "EU"],
+        ["T7", "San Marino", 15, 1, "EU"],
+        ["1A", "Sovereign Military Order of Malta", 15, 1, "EU"],
+        ["DA-DR", "Germany", 14, 1, "EU"],
+        ["F FA-FZ TH TM TO TV TW TX", "France", 14, 1, "EU"],
+        ["TK", "Corsica (France)", 15, 1, "EU"],
+        ["EA-EH", "Spain", 14, 1, "EU"],
+        ["EA6 EB6 EC6 ED6 EE6 EF6 EG6 EH6", "Balearic Islands (Spain)", 14, 1, "EU"],
+        ["EA8 EB8 EC8 ED8 EE8 EF8 EG8 EH8", "Canary Islands (Spain)", 33, 0, "AF"],
+        ["EA9 EB9 EC9 ED9 EE9 EF9 EG9 EH9", "Ceuta & Melilla (Spain)", 33, 1, "AF"],
+        ["CT CQ-CS", "Portugal", 14, 0, "EU"],
+        ["CU", "Azores (Portugal)", 14, -1, "EU"],
+        ["CT3 CQ3 CR3 CS3", "Madeira (Portugal)", 33, 0, "AF"],
+        ["G GA-GZ M MA-MZ 2E 2I 2J 2M 2U 2W", "United Kingdom", 14, 0, "EU"],
+        ["EI EJ", "Ireland", 14, 0, "EU"],
+        ["ON-OQ OO-OT OP-OQ", "Belgium", 14, 1, "EU"],
+        ["PA-PI", "Netherlands", 14, 1, "EU"],
+        ["LX", "Luxembourg", 14, 1, "EU"],
+        ["HB HE", "Switzerland", 14, 1, "EU"],
+        ["HB0", "Liechtenstein", 14, 1, "EU"],
+        ["OE", "Austria", 15, 1, "EU"],
+        ["OK OL", "Czech Republic", 15, 1, "EU"],
+        ["OM", "Slovakia", 15, 1, "EU"],
+        ["SP-SR SN SO SQ HF 3Z", "Poland", 15, 1, "EU"],
+        ["HA HG", "Hungary", 15, 1, "EU"],
+        ["OZ OU-OW 5P 5Q", "Denmark", 14, 1, "EU"],
+        ["LA-LN JW JX", "Norway", 14, 1, "EU"],
+        ["SA-SM 7S 8S", "Sweden", 14, 1, "EU"],
+        ["OH OF-OH OI", "Finland", 15, 2, "EU"],
+        ["OH0", "Aland Islands (Finland)", 15, 2, "EU"],
+        ["ES", "Estonia", 15, 2, "EU"],
+        ["YL", "Latvia", 15, 2, "EU"],
+        ["LY", "Lithuania", 15, 2, "EU"],
+        ["9A", "Croatia", 15, 1, "EU"],
+        ["S5", "Slovenia", 15, 1, "EU"],
+        ["E7 T9", "Bosnia and Herzegovina", 15, 1, "EU"],
+        ["YU YT", "Serbia", 15, 1, "EU"],
+        ["4O", "Montenegro", 15, 1, "EU"],
+        ["Z3", "North Macedonia", 15, 1, "EU"],
+        ["ZA", "Albania", 15, 1, "EU"],
+        ["Z6", "Kosovo", 15, 1, "EU"],
+        ["LZ", "Bulgaria", 20, 2, "EU"],
+        ["YO-YR", "Romania", 20, 2, "EU"],
+        ["SV-SZ J4", "Greece", 20, 2, "EU"],
+        ["5B C4 H2 P3 ZC4", "Cyprus", 20, 2, "AS"],
+        ["TA-TC YM", "Turkey", 20, 3, "AS"],
+        ["UR-UZ EM-EO", "Ukraine", 16, 2, "EU"],
+        ["EU-EW", "Belarus", 16, 3, "EU"],
+        ["ER", "Moldova", 16, 2, "EU"],
+        ["UA RA R UB-UI", "European Russia", 16, 3, "EU"],
+        ["UA2 RA2 UB2 UC2 UD2 UE2 UF2 UG2 UH2 UI2", "Kaliningrad (Russia)", 15, 2, "EU"],
+        ["UA8 UA9 UA0 RA8 RA9 RA0", "Asiatic Russia", 18, 7, "AS"],
+        ["TF", "Iceland", 40, 0, "EU"],
+        ["OY", "Faroe Islands", 14, 0, "EU"],
+        ["C3", "Andorra", 14, 1, "EU"],
+        ["3A", "Monaco", 14, 1, "EU"],
+        ["ZB", "Gibraltar", 14, 1, "EU"],
+        ["9H", "Malta", 15, 1, "EU"],
+        // Asia and Middle East
+        ["4X 4Z", "Israel", 20, 2, "AS"],
+        ["E4", "Palestine", 20, 2, "AS"],
+        ["OD", "Lebanon", 20, 2, "AS"],
+        ["JY", "Jordan", 20, 3, "AS"],
+        ["YK", "Syria", 20, 3, "AS"],
+        ["YI", "Iraq", 21, 3, "AS"],
+        ["HZ 7Z 8Z", "Saudi Arabia", 21, 3, "AS"],
+        ["9K", "Kuwait", 21, 3, "AS"],
+        ["A7", "Qatar", 21, 3, "AS"],
+        ["A9", "Bahrain", 21, 3, "AS"],
+        ["A6", "United Arab Emirates", 21, 4, "AS"],
+        ["A4", "Oman", 21, 4, "AS"],
+        ["7O", "Yemen", 21, 3, "AS"],
+        ["EP-EQ", "Iran", 21, 3.5, "AS"],
+        ["EK", "Armenia", 21, 4, "AS"],
+        ["4L", "Georgia", 21, 4, "AS"],
+        ["4J 4K", "Azerbaijan", 21, 4, "AS"],
+        ["UN-UQ", "Kazakhstan", 17, 5, "AS"],
+        ["UJ-UM", "Uzbekistan", 17, 5, "AS"],
+        ["EY", "Tajikistan", 17, 5, "AS"],
+        ["EZ", "Turkmenistan", 17, 5, "AS"],
+        ["EX", "Kyrgyzstan", 17, 6, "AS"],
+        ["YA T6", "Afghanistan", 21, 4.5, "AS"],
+        ["AP-AS 6P-6S", "Pakistan", 22, 5, "AS"],
+        ["VU VT-VW AT-AW 8T-8Y", "India", 22, 5.5, "AS"],
+        ["9N", "Nepal", 22, 5.75, "AS"],
+        ["A5", "Bhutan", 22, 6, "AS"],
+        ["S2 S3", "Bangladesh", 22, 6, "AS"],
+        ["4S", "Sri Lanka", 22, 5.5, "AS"],
+        ["8Q", "Maldives", 22, 5, "AS"],
+        ["XY XZ", "Myanmar", 26, 6.5, "AS"],
+        ["HS E2", "Thailand", 26, 7, "AS"],
+        ["XV 3W", "Vietnam", 26, 7, "AS"],
+        ["XU", "Cambodia", 26, 7, "AS"],
+        ["XW", "Laos", 26, 7, "AS"],
+        ["9M2 9M4 9M6 9M8 9W2 9W6 9W8", "Malaysia", 28, 8, "AS"],
+        ["9V S6", "Singapore", 28, 8, "AS"],
+        ["YB-YH PK-PO JZ 7A-7I 8A-8I", "Indonesia", 28, 7, "AS"],
+        ["V8", "Brunei", 28, 8, "AS"],
+        ["4W", "East Timor", 28, 9, "OC"],
+        ["DU-DZ 4D-4I", "Philippines", 27, 8, "AS"],
+        ["B BA-BL BM-BQ BR BS BT BU BW BX BY BZ XS", "China", 24, 8, "AS"],
+        ["BV BM-BQ BU BX", "Taiwan", 24, 8, "AS"],
+        ["VR", "Hong Kong", 24, 8, "AS"],
+        ["XX", "Macao", 24, 8, "AS"],
+        ["JT-JV", "Mongolia", 23, 8, "AS"],
+        ["JA-JS 7J-7N 8J-8N", "Japan", 25, 9, "AS"],
+        ["HL DS DT 6K-6N D7-D9", "South Korea", 25, 9, "AS"],
+        ["P5 HM", "North Korea", 25, 8.5, "AS"],
+        // Oceania
+        ["VK VH-VN VZ AX", "Australia", 30, 10, "OC"],
+        ["VK6", "Western Australia", 29, 8, "OC"],
+        ["VK8", "Northern Territory (Australia)", 29, 9.5, "OC"],
+        ["VK5", "South Australia", 30, 9.5, "OC"],
+        ["ZL ZM", "New Zealand", 32, 12, "OC"],
+        ["P2", "Papua New Guinea", 28, 10, "OC"],
+        ["H4", "Solomon Islands", 28, 11, "OC"],
+        ["YJ", "Vanuatu", 32, 11, "OC"],
+        ["FK", "New Caledonia", 32, 11, "OC"],
+        ["3D2", "Fiji", 32, 12, "OC"],
+        ["A3", "Tonga", 32, 13, "OC"],
+        ["5W", "Samoa", 32, 13, "OC"],
+        ["E5", "Cook Islands", 32, -10, "OC"],
+        ["FO", "French Polynesia", 32, -10, "OC"],
+        ["KH6 KH7 NH6 NH7 WH6 WH7 AH6 AH7", "Hawaii (USA)", 31, -10, "OC"],
+        ["KH2 NH2 WH2 AH2", "Guam", 27, 10, "OC"],
+        ["T8", "Palau", 27, 9, "OC"],
+        ["V6", "Micronesia", 27, 10, "OC"],
+        ["V7", "Marshall Islands", 31, 12, "OC"],
+        ["T2", "Tuvalu", 31, 12, "OC"],
+        ["T3", "Kiribati", 31, 12, "OC"],
+        ["C2", "Nauru", 31, 12, "OC"],
+        // North America
+        ["K W N AA-AK", "United States", 4, -6, "NA"],
+        ["K1 W1 N1 AA1 AB1 AC1 AD1 AE1 AF1 AG1 AH1 AI1 AJ1 AK1 K2 W2 N2 K3 W3 N3 K4 W4 N4", "United States (East)", 5, -5, "NA"],
+        ["K6 W6 N6 K7 W7 N7", "United States (West)", 3, -8, "NA"],
+        ["KL7 NL7 WL7 AL7", "Alaska (USA)", 1, -9, "NA"],
+        ["KP4 NP4 WP4", "Puerto Rico", 8, -4, "NA"],
+        ["KP2 NP2 WP2", "US Virgin Islands", 8, -4, "NA"],
+        ["VE VA-VG VX VY CY CF-CK XJ-XO", "Canada", 4, -5, "NA"],
+        ["VE1 VA1 VE9 VA9 VO1", "Canada (Atlantic)", 5, -4, "NA"],
+        ["VE2 VA2 VO2", "Canada (Quebec)", 2, -5, "NA"],
+        ["VE7 VA7", "Canada (British Columbia)", 3, -8, "NA"],
+        ["VE6 VA6", "Canada (Alberta)", 4, -7, "NA"],
+        ["VE8 VY0 VY1", "Canada (North)", 1, -7, "NA"],
+        ["XE XF XG XH XI XA-XI 4A-4C 6D-6J", "Mexico", 6, -6, "NA"],
+        ["TG TD", "Guatemala", 7, -6, "NA"],
+        ["V3", "Belize", 7, -6, "NA"],
+        ["HR HQ", "Honduras", 7, -6, "NA"],
+        ["YS HU", "El Salvador", 7, -6, "NA"],
+        ["YN HT H6 H7", "Nicaragua", 7, -6, "NA"],
+        ["TI TE", "Costa Rica", 7, -6, "NA"],
+        ["HP HO H3 H8 H9 3E", "Panama", 7, -5, "NA"],
+        ["CO CL CM T4", "Cuba", 8, -5, "NA"],
+        ["HI", "Dominican Republic", 8, -4, "NA"],
+        ["HH", "Haiti", 8, -5, "NA"],
+        ["6Y", "Jamaica", 8, -5, "NA"],
+        ["C6", "Bahamas", 8, -5, "NA"],
+        ["ZF", "Cayman Islands", 8, -5, "NA"],
+        ["8P", "Barbados", 8, -4, "NA"],
+        ["9Y 9Z", "Trinidad and Tobago", 9, -4, "SA"],
+        ["J3", "Grenada", 8, -4, "NA"],
+        ["J6", "Saint Lucia", 8, -4, "NA"],
+        ["J7", "Dominica", 8, -4, "NA"],
+        ["J8", "Saint Vincent", 8, -4, "NA"],
+        ["V2", "Antigua and Barbuda", 8, -4, "NA"],
+        ["V4", "Saint Kitts and Nevis", 8, -4, "NA"],
+        ["FM", "Martinique (France)", 8, -4, "NA"],
+        ["FG", "Guadeloupe (France)", 8, -4, "NA"],
+        ["PJ2 PJ4 PJ5 PJ6 PJ7", "Curacao / Bonaire", 9, -4, "SA"],
+        ["P4", "Aruba", 9, -4, "SA"],
+        ["OX XP", "Greenland", 40, -2, "NA"],
+        // South America
+        ["HK HJ 5J 5K", "Colombia", 9, -5, "SA"],
+        ["YV-YY 4M", "Venezuela", 9, -4, "SA"],
+        ["HC HD", "Ecuador", 10, -5, "SA"],
+        ["OA-OC 4T", "Peru", 10, -5, "SA"],
+        ["CP", "Bolivia", 10, -4, "SA"],
+        ["PY PP-PY ZV-ZZ", "Brazil", 11, -3, "SA"],
+        ["ZP", "Paraguay", 11, -3, "SA"],
+        ["CE CA-CD XQ XR 3G", "Chile", 12, -4, "SA"],
+        ["LU LO-LW AY AZ L2-L9", "Argentina", 13, -3, "SA"],
+        ["CX CV-CX", "Uruguay", 13, -3, "SA"],
+        ["8R", "Guyana", 9, -4, "SA"],
+        ["PZ", "Suriname", 9, -3, "SA"],
+        ["FY", "French Guiana", 9, -3, "SA"],
+        ["VP8", "Falkland Islands", 13, -3, "SA"],
+        // Africa
+        ["CN 5C 5D", "Morocco", 33, 1, "AF"],
+        ["7X", "Algeria", 33, 1, "AF"],
+        ["3V TS", "Tunisia", 33, 1, "AF"],
+        ["5A", "Libya", 34, 2, "AF"],
+        ["SU SS", "Egypt", 34, 2, "AF"],
+        ["ST", "Sudan", 34, 2, "AF"],
+        ["6W 6V", "Senegal", 35, 0, "AF"],
+        ["C5", "Gambia", 35, 0, "AF"],
+        ["J5", "Guinea-Bissau", 35, 0, "AF"],
+        ["3X", "Guinea", 35, 0, "AF"],
+        ["9L", "Sierra Leone", 35, 0, "AF"],
+        ["EL A8 D5 5L 5M 6Z", "Liberia", 35, 0, "AF"],
+        ["TU", "Ivory Coast", 35, 0, "AF"],
+        ["9G", "Ghana", 35, 0, "AF"],
+        ["5V", "Togo", 35, 0, "AF"],
+        ["TY", "Benin", 35, 1, "AF"],
+        ["TZ", "Mali", 35, 0, "AF"],
+        ["XT", "Burkina Faso", 35, 0, "AF"],
+        ["5U", "Niger", 35, 1, "AF"],
+        ["5T", "Mauritania", 35, 0, "AF"],
+        ["D4", "Cape Verde", 35, -1, "AF"],
+        ["5N", "Nigeria", 36, 1, "AF"],
+        ["TJ", "Cameroon", 36, 1, "AF"],
+        ["TR", "Gabon", 36, 1, "AF"],
+        ["TN", "Congo", 36, 1, "AF"],
+        ["9Q 9O 9P 9R 9S 9T", "DR Congo", 36, 1, "AF"],
+        ["TT", "Chad", 36, 1, "AF"],
+        ["TL", "Central African Republic", 36, 1, "AF"],
+        ["3C", "Equatorial Guinea", 36, 1, "AF"],
+        ["S9", "Sao Tome and Principe", 36, 0, "AF"],
+        ["D2 D3", "Angola", 36, 1, "AF"],
+        ["ET 9E 9F", "Ethiopia", 37, 3, "AF"],
+        ["E3", "Eritrea", 37, 3, "AF"],
+        ["J2", "Djibouti", 37, 3, "AF"],
+        ["6O T5", "Somalia", 37, 3, "AF"],
+        ["5Z 5Y", "Kenya", 37, 3, "AF"],
+        ["5X", "Uganda", 37, 3, "AF"],
+        ["5H 5I", "Tanzania", 37, 3, "AF"],
+        ["9U", "Burundi", 37, 2, "AF"],
+        ["9X", "Rwanda", 37, 2, "AF"],
+        ["C8 C9", "Mozambique", 37, 2, "AF"],
+        ["7Q", "Malawi", 37, 2, "AF"],
+        ["9J", "Zambia", 38, 2, "AF"],
+        ["Z2", "Zimbabwe", 38, 2, "AF"],
+        ["A2 8O", "Botswana", 38, 2, "AF"],
+        ["V5", "Namibia", 38, 2, "AF"],
+        ["ZS ZR ZT ZU S8", "South Africa", 38, 2, "AF"],
+        ["7P", "Lesotho", 38, 2, "AF"],
+        ["3DA 3D6", "Eswatini", 38, 2, "AF"],
+        ["5R 5S 6X", "Madagascar", 39, 3, "AF"],
+        ["3B8 3B9 3B6 3B7", "Mauritius", 39, 4, "AF"],
+        ["S7", "Seychelles", 39, 4, "AF"],
+        ["D6", "Comoros", 39, 3, "AF"],
+        ["FH", "Mayotte (France)", 39, 3, "AF"],
+        ["FR", "Reunion (France)", 39, 4, "AF"],
+        ["ZD7", "Saint Helena", 36, 0, "AF"],
+        ["ZD8", "Ascension Island", 36, 0, "AF"],
+        ["Z8", "South Sudan", 34, 2, "AF"],
+        ["CE9 KC4 DP0 FT", "Antarctica", 38, 0, "AN"]
+      ];
+
+      var CONTINENT_NAMES = {
+        EU: "Europe", AF: "Africa", AS: "Asia",
+        NA: "North America", SA: "South America", OC: "Oceania", AN: "Antarctica"
+      };
+
+      // Build prefix -> country info map, expanding ranges like "DA-DR".
+      var PREFIX_MAP = {};
+      PREFIX_TABLE.forEach(function (row) {
+        var info = { country: row[1], cq: row[2], utc: row[3], continent: row[4] };
+        row[0].split(/\s+/).forEach(function (token) {
+          var range = /^([A-Z0-9])([A-Z])-([A-Z0-9])([A-Z])$/.exec(token);
+          if (range && range[1] === range[3]) {
+            for (var c = range[2].charCodeAt(0); c <= range[4].charCodeAt(0); c++) {
+              PREFIX_MAP[range[1] + String.fromCharCode(c)] = info;
+            }
+          } else if (token) {
+            PREFIX_MAP[token] = info;
+          }
+        });
+      });
+
+      function lookupPrefix(call) {
+        for (var len = Math.min(4, call.length); len >= 1; len--) {
+          var hit = PREFIX_MAP[call.slice(0, len)];
+          if (hit) return hit;
+        }
+        return null;
+      }
+
+      // Resolve a callsign (possibly portable, e.g. DL/IU4TRM or IU4TRM/P)
+      // to its country info: the part before the slash wins when it is a
+      // country prefix, otherwise the base callsign is used.
+      function resolveCallsign(raw) {
+        var call = String(raw || "").toUpperCase().trim().replace(/\s+/g, "");
+        if (!call) return null;
+        var parts = call.split("/").filter(Boolean);
+        if (parts.length > 1) {
+          if (PREFIX_MAP[parts[0]] && parts[0].length <= 4) return PREFIX_MAP[parts[0]];
+          var last = parts[parts.length - 1];
+          if (PREFIX_MAP[last] && last.length <= 4 && !/^(P|M|MM|QRP|A|B)$/.test(last)) {
+            return PREFIX_MAP[last];
+          }
+        }
+        var withDigit = parts.filter(function (p) { return /\d/.test(p) && p.length >= 3; });
+        var pool = withDigit.length ? withDigit : parts;
+        pool.sort(function (a, b) { return b.length - a.length; });
+        return lookupPrefix(pool[0] || call);
+      }
+
+      function displayCall(raw) {
+        return String(raw || "").toUpperCase().trim();
+      }
+
+      // Approximate capital/centre coordinates per reference country, for the
+      // grayline map and sunrise/sunset times. Countries missing here simply
+      // get no reference marker.
+      var COUNTRY_COORDS = {};
+      ("Italy|41.9,12.5;Sardinia (Italy)|40.1,9;Vatican City|41.9,12.45;" +
+       "San Marino|43.94,12.46;Sovereign Military Order of Malta|41.9,12.5;" +
+       "Germany|52.52,13.4;France|48.85,2.35;Corsica (France)|42.15,9;" +
+       "Spain|40.42,-3.7;Balearic Islands (Spain)|39.6,2.9;" +
+       "Canary Islands (Spain)|28.3,-16.5;Ceuta & Melilla (Spain)|35.9,-5.35;" +
+       "Portugal|38.72,-9.14;Azores (Portugal)|38.7,-27.2;" +
+       "Madeira (Portugal)|32.67,-16.92;United Kingdom|51.5,-0.13;" +
+       "Ireland|53.35,-6.26;Belgium|50.85,4.35;Netherlands|52.37,4.9;" +
+       "Luxembourg|49.61,6.13;Switzerland|46.95,7.45;Liechtenstein|47.14,9.52;" +
+       "Austria|48.2,16.37;Czech Republic|50.08,14.44;Slovakia|48.15,17.11;" +
+       "Poland|52.23,21.01;Hungary|47.5,19.04;Denmark|55.68,12.57;" +
+       "Norway|59.91,10.75;Sweden|59.33,18.07;Finland|60.17,24.94;" +
+       "Aland Islands (Finland)|60.12,19.93;Estonia|59.44,24.75;" +
+       "Latvia|56.95,24.11;Lithuania|54.69,25.28;Croatia|45.81,15.98;" +
+       "Slovenia|46.05,14.51;Bosnia and Herzegovina|43.86,18.41;" +
+       "Serbia|44.82,20.46;Montenegro|42.44,19.26;North Macedonia|42,21.43;" +
+       "Albania|41.33,19.82;Kosovo|42.66,21.17;Bulgaria|42.7,23.32;" +
+       "Romania|44.43,26.1;Greece|37.98,23.73;Cyprus|35.19,33.38;" +
+       "Turkey|39.93,32.86;Ukraine|50.45,30.52;Belarus|53.9,27.56;" +
+       "Moldova|47.01,28.86;European Russia|55.76,37.62;" +
+       "Kaliningrad (Russia)|54.71,20.45;Asiatic Russia|55.03,82.92;" +
+       "Iceland|64.15,-21.94;Faroe Islands|62.01,-6.77;Andorra|42.51,1.52;" +
+       "Monaco|43.74,7.42;Gibraltar|36.14,-5.35;Malta|35.9,14.51;" +
+       "Israel|31.78,35.22;Palestine|31.9,35.2;Lebanon|33.89,35.5;" +
+       "Jordan|31.95,35.93;Syria|33.51,36.29;Iraq|33.31,44.36;" +
+       "Saudi Arabia|24.71,46.68;Kuwait|29.38,47.99;Qatar|25.29,51.53;" +
+       "Bahrain|26.23,50.59;United Arab Emirates|24.45,54.38;Oman|23.59,58.41;" +
+       "Yemen|15.37,44.19;Iran|35.69,51.42;Armenia|40.19,44.51;" +
+       "Georgia|41.72,44.78;Azerbaijan|40.41,49.87;Kazakhstan|51.17,71.43;" +
+       "Uzbekistan|41.31,69.24;Tajikistan|38.56,68.79;" +
+       "Turkmenistan|37.95,58.38;Kyrgyzstan|42.87,74.59;" +
+       "Afghanistan|34.53,69.17;Pakistan|33.73,73.09;India|28.61,77.21;" +
+       "Nepal|27.71,85.32;Bhutan|27.47,89.64;Bangladesh|23.81,90.41;" +
+       "Sri Lanka|6.93,79.86;Maldives|4.18,73.51;Myanmar|19.76,96.17;" +
+       "Thailand|13.76,100.5;Vietnam|21.03,105.85;Cambodia|11.55,104.92;" +
+       "Laos|17.97,102.6;Malaysia|3.14,101.69;Singapore|1.35,103.82;" +
+       "Indonesia|-6.21,106.85;Brunei|4.94,114.95;East Timor|-8.56,125.57;" +
+       "Philippines|14.6,120.98;China|39.9,116.4;Taiwan|25.03,121.57;" +
+       "Hong Kong|22.32,114.17;Macao|22.2,113.55;Mongolia|47.92,106.92;" +
+       "Japan|35.68,139.69;South Korea|37.57,126.98;North Korea|39.03,125.75;" +
+       "Australia|-35.28,149.13;Western Australia|-31.95,115.86;" +
+       "Northern Territory (Australia)|-12.46,130.84;" +
+       "South Australia|-34.93,138.6;New Zealand|-41.29,174.78;" +
+       "Papua New Guinea|-9.44,147.18;Solomon Islands|-9.43,159.95;" +
+       "Vanuatu|-17.74,168.31;New Caledonia|-22.27,166.46;Fiji|-18.12,178.44;" +
+       "Tonga|-21.14,-175.2;Samoa|-13.85,-171.75;Cook Islands|-21.24,-159.78;" +
+       "French Polynesia|-17.68,-149.57;Hawaii (USA)|21.31,-157.86;" +
+       "Guam|13.44,144.79;Palau|7.5,134.58;Micronesia|6.92,158.16;" +
+       "Marshall Islands|7.12,171.27;Tuvalu|-8.52,179.2;Kiribati|1.43,173;" +
+       "Nauru|-0.52,166.92;United States|38.9,-77.04;" +
+       "United States (East)|40.71,-74.01;United States (West)|37.77,-122.42;" +
+       "Alaska (USA)|61.22,-149.9;Puerto Rico|18.47,-66.11;" +
+       "US Virgin Islands|18.34,-64.93;Canada|45.42,-75.7;" +
+       "Canada (Atlantic)|44.65,-63.57;Canada (Quebec)|45.5,-73.57;" +
+       "Canada (British Columbia)|49.28,-123.12;Canada (Alberta)|53.55,-113.49;" +
+       "Canada (North)|62.45,-114.37;Mexico|19.43,-99.13;" +
+       "Guatemala|14.63,-90.55;Belize|17.25,-88.77;Honduras|14.1,-87.22;" +
+       "El Salvador|13.69,-89.22;Nicaragua|12.11,-86.24;" +
+       "Costa Rica|9.93,-84.09;Panama|8.98,-79.52;Cuba|23.11,-82.37;" +
+       "Dominican Republic|18.49,-69.93;Haiti|18.54,-72.34;" +
+       "Jamaica|17.99,-76.79;Bahamas|25.04,-77.35;Cayman Islands|19.3,-81.25;" +
+       "Barbados|13.19,-59.61;Trinidad and Tobago|10.65,-61.52;" +
+       "Grenada|12.12,-61.68;Saint Lucia|13.91,-60.98;Dominica|15.3,-61.39;" +
+       "Saint Vincent|13.16,-61.22;Antigua and Barbuda|17.12,-61.85;" +
+       "Saint Kitts and Nevis|17.3,-62.72;Martinique (France)|14.64,-61.02;" +
+       "Guadeloupe (France)|16.24,-61.58;Curacao / Bonaire|12.17,-68.93;" +
+       "Aruba|12.52,-70.03;Greenland|64.18,-51.72;Colombia|4.71,-74.07;" +
+       "Venezuela|10.48,-66.9;Ecuador|-0.18,-78.47;Peru|-12.05,-77.04;" +
+       "Bolivia|-16.49,-68.12;Brazil|-15.79,-47.88;Paraguay|-25.26,-57.58;" +
+       "Chile|-33.45,-70.67;Argentina|-34.6,-58.38;Uruguay|-34.9,-56.16;" +
+       "Guyana|6.8,-58.16;Suriname|5.85,-55.2;French Guiana|4.92,-52.31;" +
+       "Falkland Islands|-51.7,-58.8;Morocco|34.02,-6.84;Algeria|36.75,3.06;" +
+       "Tunisia|36.81,10.18;Libya|32.9,13.19;Egypt|30.04,31.24;" +
+       "Sudan|15.5,32.53;Senegal|14.72,-17.47;Gambia|13.45,-16.58;" +
+       "Guinea-Bissau|11.86,-15.6;Guinea|9.64,-13.58;" +
+       "Sierra Leone|8.48,-13.23;Liberia|6.32,-10.81;" +
+       "Ivory Coast|5.36,-4.01;Ghana|5.6,-0.19;Togo|6.14,1.22;" +
+       "Benin|6.5,2.62;Mali|12.64,-8;Burkina Faso|12.37,-1.52;" +
+       "Niger|13.51,2.11;Mauritania|18.09,-15.95;Cape Verde|14.92,-23.51;" +
+       "Nigeria|9.08,7.49;Cameroon|3.85,11.5;Gabon|0.42,9.47;" +
+       "Congo|-4.26,15.24;DR Congo|-4.32,15.31;Chad|12.13,15.04;" +
+       "Central African Republic|4.39,18.56;Equatorial Guinea|3.75,8.78;" +
+       "Sao Tome and Principe|0.34,6.73;Angola|-8.84,13.23;" +
+       "Ethiopia|9.03,38.74;Eritrea|15.32,38.93;Djibouti|11.59,43.15;" +
+       "Somalia|2.05,45.32;Kenya|-1.29,36.82;Uganda|0.35,32.58;" +
+       "Tanzania|-6.16,35.75;Burundi|-3.43,29.93;Rwanda|-1.94,30.06;" +
+       "Mozambique|-25.97,32.58;Malawi|-13.96,33.79;Zambia|-15.42,28.28;" +
+       "Zimbabwe|-17.83,31.05;Botswana|-24.63,25.92;Namibia|-22.56,17.07;" +
+       "South Africa|-25.75,28.19;Lesotho|-29.31,27.48;Eswatini|-26.31,31.14;" +
+       "Madagascar|-18.91,47.54;Mauritius|-20.16,57.5;Seychelles|-4.68,55.49;" +
+       "Comoros|-11.88,43.87;Mayotte|-12.83,45.15;Reunion (France)|-21.12,55.46;" +
+       "Saint Helena|-15.96,-5.7;Ascension Island|-7.92,-14.42;" +
+       "South Sudan|4.86,31.57;Antarctica|-75,0"
+      ).split(";").forEach(function (entry) {
+        var parts = entry.split("|");
+        var latLon = parts[1].split(",");
+        COUNTRY_COORDS[parts[0]] = { lat: Number(latLon[0]), lon: Number(latLon[1]) };
+      });
+
+      function referenceCoords() {
+        return COUNTRY_COORDS[reference.country] || null;
+      }
+
+      // ---- Sun position (NOAA fractional-year approximation) ----
+      var RAD = Math.PI / 180;
+      function sunPosition(date) {
+        var start = Date.UTC(date.getUTCFullYear(), 0, 0);
+        var dayOfYear = Math.floor((date.getTime() - start) / 86400000);
+        var hourUtc = date.getUTCHours() + date.getUTCMinutes() / 60 +
+          date.getUTCSeconds() / 3600;
+        var gamma = 2 * Math.PI / 365 * (dayOfYear - 1 + (hourUtc - 12) / 24);
+        var decl = 0.006918 - 0.399912 * Math.cos(gamma) +
+          0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) +
+          0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) +
+          0.00148 * Math.sin(3 * gamma); // radians
+        var eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) -
+          0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) -
+          0.040849 * Math.sin(2 * gamma)); // minutes
+        var subLon = -15 * (hourUtc - 12) - eqTime / 4;
+        subLon = ((subLon + 540) % 360) - 180;
+        return { decl: decl, eqTime: eqTime, subLon: subLon, subLat: decl / RAD };
+      }
+
+      function solarElevation(lat, lon, sun) {
+        var sinAlt = Math.sin(lat * RAD) * Math.sin(sun.decl) +
+          Math.cos(lat * RAD) * Math.cos(sun.decl) *
+          Math.cos((lon - sun.subLon) * RAD);
+        return Math.asin(Math.max(-1, Math.min(1, sinAlt))) / RAD;
+      }
+
+      // Sunrise/sunset as minutes past 00:00 UTC (approximate), or null in
+      // polar day/night.
+      function sunriseSunset(lat, lon, sun) {
+        var cosH = Math.cos(90.833 * RAD) / (Math.cos(lat * RAD) * Math.cos(sun.decl)) -
+          Math.tan(lat * RAD) * Math.tan(sun.decl);
+        if (cosH < -1 || cosH > 1) return null;
+        var h = Math.acos(cosH) / RAD;
+        function norm(mins) { return ((mins % 1440) + 1440) % 1440; }
+        return {
+          sunrise: norm(720 - 4 * (lon + h) - sun.eqTime),
+          sunset: norm(720 - 4 * (lon - h) - sun.eqTime)
+        };
+      }
+
+      function clockFromMinutes(mins) {
+        var total = Math.round(mins) % 1440;
+        var h = Math.floor(total / 60), m = total % 60;
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+      }
+
+      var DEFAULT_REFERENCE = { country: "Italy", cq: 15, utc: 1, continent: "EU" };
+      var reference = DEFAULT_REFERENCE;
+      var myCallsign = "";
+      var selector = "timezone"; // default, kept in memory only
+      var allSpots = [];
+      var fetchedAt = null;
+      var fetchError = null;
+      var loading = true;
+      var lastFetchStarted = 0;
+      var MIN_INTERVAL_MS = 15000; // never query HamQTH more often than this
+      var propagation = null; // { sfi, kp, aIndex, wind, kpTime, fetchedAt }
+      var propagationError = false;
+      var lastPropagationFetch = 0;
+
+      var utcFmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: false
+      });
+      var utcSecFmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      });
+      var localFmt = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit", minute: "2-digit", hour12: false
+      });
+      var dateFmt = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "UTC", day: "numeric", month: "short", year: "numeric"
+      });
+
+      function todayUtc() {
+        return new Intl.DateTimeFormat("en-CA", {
+          timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit"
+        }).format(new Date());
+      }
+
+      function utcLabel(offset) {
+        if (offset === 0) return "UTC±0";
+        var sign = offset > 0 ? "+" : "−";
+        var abs = Math.abs(offset);
+        var h = Math.floor(abs);
+        var m = Math.round((abs - h) * 60);
+        return "UTC" + sign + h + (m ? ":" + (m < 10 ? "0" : "") + m : "");
+      }
+
+      function modeLabel(spot) {
+        var m = /\b(FT8|FT4|JS8|RTTY|PSK31|PSK|SSTV)\b/i.exec(spot.comment || "");
+        if (m) return m[1].toUpperCase();
+        return spot.mode || "";
+      }
+
+      function relativeTime(iso, nowMs) {
+        var mins = Math.max(0, Math.round((nowMs - Date.parse(iso)) / 60000));
+        if (mins < 1) return "now";
+        if (mins < 60) return mins + " min ago";
+        var h = Math.floor(mins / 60), m = mins % 60;
+        return m ? h + " h " + m + " min ago" : h + " h ago";
+      }
+
+      function daysLeft(endDate) {
+        var ms = Date.parse(endDate + "T12:00:00Z") - Date.parse(todayUtc() + "T12:00:00Z");
+        return Math.round(ms / 86400000);
+      }
+
+      function endLabel(exp) {
+        var end = dateFmt.format(new Date(exp.endDate + "T12:00:00Z"));
+        var d = daysLeft(exp.endDate);
+        if (d < 0) return "ended " + end;
+        if (d === 0) return "ends today, " + end;
+        if (d === 1) return "ends tomorrow, " + end;
+        return "until " + end + " · " + d + " days left";
+      }
+
+      function activeExpeditions() {
+        var today = todayUtc();
+        return EXPEDITIONS.filter(function (e) { return e.endDate >= today; });
+      }
+
+      // Political country behind a prefix-table entry, so regional variants
+      // count as the same country: "United States (East)" and Hawaii (USA)
+      // are both the United States, Sardinia (Italy) is Italy, and so on.
+      function baseCountry(country) {
+        var paren = /\(([^)]+)\)$/.exec(country);
+        var base = paren && !/^(East|West|Atlantic|Quebec|British Columbia|Alberta|North)$/.test(paren[1])
+          ? paren[1]
+          : country.replace(/\s*\([^)]+\)$/, "");
+        if (base === "USA") base = "United States";
+        if (base === "European Russia" || base === "Asiatic Russia") base = "Russia";
+        if (base === "Western Australia" || base === "South Australia") base = "Australia";
+        return base;
+      }
+
+      function matches(spot, which) {
+        if (!spot.info) return false;
+        if (which === "country") {
+          return baseCountry(spot.info.country) === baseCountry(reference.country);
+        }
+        if (which === "cq") return spot.info.cq === reference.cq;
+        if (which === "timezone") return spot.info.utc === reference.utc;
+        return spot.info.continent === reference.continent;
+      }
+      function visibleSpots() {
+        return allSpots.filter(function (s) { return matches(s, selector); });
+      }
+      function countFor(which) {
+        return allSpots.filter(function (s) { return matches(s, which); }).length;
+      }
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      // ---- Propagation now (NOAA SWPC, queried from the visitor's browser) ----
+      function geomagneticLabel(kp) {
+        if (kp == null) return null;
+        if (kp < 3) return "quiet";
+        if (kp < 4) return "unsettled";
+        if (kp < 5) return "active";
+        if (kp < 6) return "minor storm (G1)";
+        if (kp < 7) return "moderate storm (G2)";
+        if (kp < 8) return "strong storm (G3)";
+        if (kp < 9) return "severe storm (G4)";
+        return "extreme storm (G5)";
+      }
+
+      function solarFluxLabel(sfi) {
+        if (sfi == null) return null;
+        if (sfi < 90) return "low";
+        if (sfi < 120) return "moderate";
+        if (sfi < 160) return "high";
+        return "very high";
+      }
+
+      // Rough qualitative HF estimate for the reference area: combines solar
+      // flux, Kp and whether it is day, night or grayline there. A rule of
+      // thumb only, not a professional forecast.
+      function bandEstimates(sfi, kp, elevation) {
+        var daylight = Math.max(0, Math.min(1, (elevation + 6) / 16));
+        var grayline = Math.abs(elevation) <= 6;
+        var kpPenalty = kp != null && kp > 3 ? (kp - 3) * 0.22 : 0;
+        function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+        var bands = [
+          { name: "80 m", day: 0.5, night: 2.4, gray: 0.5 },
+          { name: "40 m", day: 1.0, night: 2.6, gray: 0.5 },
+          { name: "30 m", day: 1.6, night: 2.5, gray: 0.5 },
+          { name: "20 m", day: 2.6, night: 1.4, gray: 0.5 },
+          { name: "17 m", day: 1.2 + clamp01((sfi - 70) / 60) * 1.4, night: 0.7, gray: 0.3 },
+          { name: "15 m", day: 0.8 + clamp01((sfi - 80) / 70) * 1.8, night: 0.3, gray: 0.2 },
+          { name: "12 m", day: 0.4 + clamp01((sfi - 100) / 70) * 1.9, night: 0.1, gray: 0.1 },
+          { name: "10 m", day: 0.2 + clamp01((sfi - 110) / 70) * 2.0, night: 0, gray: 0.1 }
+        ];
+        return bands.map(function (band) {
+          var score = band.night * (1 - daylight) + band.day * daylight +
+            (grayline ? band.gray : 0) - kpPenalty;
+          return {
+            name: band.name,
+            quality: score >= 2.1 ? "good" : score >= 1.2 ? "fair" : "poor"
+          };
+        });
+      }
+
+      function renderPropagation(now) {
+        var box = document.getElementById("propagation");
+        box.textContent = "";
+        if (!propagation) {
+          box.appendChild(el("p", "prop-reading", propagationError
+            ? "Propagation data unavailable right now. The spots below still " +
+              "tell you what is actually getting through."
+            : "Loading solar and geomagnetic indices from NOAA SWPC…"));
+          return;
+        }
+        var p = propagation;
+        var indices = el("div", "indices");
+        [
+          ["Solar flux", p.sfi != null ? String(Math.round(p.sfi)) : "–", "SFI"],
+          ["Kp index", p.kp != null ? p.kp.toFixed(1) : "–", geomagneticLabel(p.kp) || ""],
+          ["A index", p.aIndex != null ? String(Math.round(p.aIndex)) : "–", "last 24 h avg"],
+          ["Solar wind", p.wind != null ? String(Math.round(p.wind)) : "–", "km/s"]
+        ].forEach(function (row) {
+          var cell = el("div", "index");
+          cell.appendChild(el("span", "name", row[0]));
+          cell.appendChild(el("span", "value", row[1]));
+          cell.appendChild(el("span", "unit", row[2] || " "));
+          indices.appendChild(cell);
+        });
+        box.appendChild(indices);
+
+        var coords = referenceCoords();
+        var elevation = coords
+          ? solarElevation(coords.lat, coords.lon, sunPosition(now))
+          : null;
+        var reading = el("p", "prop-reading");
+        var parts = [];
+        if (p.kp != null) {
+          parts.push("Geomagnetic field " + geomagneticLabel(p.kp) +
+            " (Kp " + p.kp.toFixed(1) + ")");
+        }
+        if (p.sfi != null) {
+          parts.push("solar flux " + solarFluxLabel(p.sfi) +
+            " (SFI " + Math.round(p.sfi) + ")");
+        }
+        var sentence = parts.length
+          ? parts.join(", ") + ". "
+          : "";
+        if (elevation != null) {
+          sentence += "At your reference (" + reference.country + ") it is " +
+            (Math.abs(elevation) <= 6 ? "around the grayline"
+              : elevation > 6 ? "daytime" : "night") + " right now.";
+        }
+        reading.textContent = sentence;
+        box.appendChild(reading);
+
+        if (p.sfi != null && elevation != null) {
+          var bands = el("ul", "bands");
+          bandEstimates(p.sfi, p.kp, elevation).forEach(function (band) {
+            var li = el("li", band.quality, band.name);
+            li.appendChild(el("span", "quality", band.quality));
+            bands.appendChild(li);
+          });
+          box.appendChild(bands);
+        }
+
+        var note = el("p", "prop-note");
+        note.appendChild(document.createTextNode(
+          "Band estimate for your reference area from SFI, Kp and local " +
+          "day/night: a rough indication only, not a professional forecast. " +
+          "Indices from "));
+        var link = el("a", null, "NOAA SWPC");
+        link.href = "https://www.swpc.noaa.gov";
+        link.target = "_blank";
+        link.rel = "noopener";
+        note.appendChild(link);
+        note.appendChild(document.createTextNode(
+          ", updated at " + utcSecFmt.format(new Date(p.fetchedAt)) +
+          " UTC, refreshed every 15 minutes."));
+        box.appendChild(note);
+      }
+
+      function fetchJsonOrNull(url) {
+        return fetch(url, { headers: { accept: "application/json" } })
+          .then(function (res) {
+            if (!res.ok) throw new Error("SWPC " + res.status);
+            return res.json();
+          })
+          .catch(function () { return null; });
+      }
+
+      function fetchPropagation() {
+        var now = Date.now();
+        if (now - lastPropagationFetch < 15 * 60 * 1000) return;
+        lastPropagationFetch = now;
+        Promise.all([
+          fetchJsonOrNull("https://services.swpc.noaa.gov/products/summary/10cm-flux.json"),
+          fetchJsonOrNull("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"),
+          fetchJsonOrNull("https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json")
+        ]).then(function (results) {
+          var flux = results[0], kpRows = results[1], wind = results[2];
+          var sfi = flux && flux[0] && flux[0].flux != null ? Number(flux[0].flux) : null;
+          var kp = null, aIndex = null;
+          if (kpRows && kpRows.length) {
+            var last = kpRows[kpRows.length - 1];
+            if (last.Kp != null) kp = Number(last.Kp);
+            var recent = kpRows.slice(-8).filter(function (row) {
+              return row.a_running != null;
+            });
+            if (recent.length) {
+              aIndex = recent.reduce(function (sum, row) {
+                return sum + Number(row.a_running);
+              }, 0) / recent.length;
+            }
+          }
+          var speed = wind && wind[0] && wind[0].proton_speed != null
+            ? Number(wind[0].proton_speed) : null;
+          if (sfi == null && kp == null && speed == null) {
+            propagationError = true;
+            if (!propagation) renderPropagation(new Date());
+            return;
+          }
+          propagation = {
+            sfi: sfi, kp: kp, aIndex: aIndex, wind: speed,
+            fetchedAt: new Date().toISOString()
+          };
+          propagationError = false;
+          renderPropagation(new Date());
+        });
+      }
+
+      // ---- Grayline map ----
+      // Coarse continent outlines as [longitude, latitude] polygons,
+      // equirectangular projection. Schematic, not for navigation.
+      var LAND = [
+        // North and Central America
+        [[-168,65],[-155,71],[-135,69],[-120,70],[-105,68],[-92,66],[-85,69],
+         [-80,73],[-70,72],[-65,62],[-60,52],[-65,45],[-70,42],[-74,39],
+         [-76,35],[-80,32],[-81,26],[-84,30],[-89,30],[-94,29],[-97,26],
+         [-97,22],[-94,18],[-90,21],[-87,21],[-88,16],[-83,9],[-79,9],
+         [-83,15],[-90,14],[-95,16],[-102,18],[-105,20],[-110,24],[-114,29],
+         [-117,33],[-122,37],[-124,46],[-128,52],[-135,58],[-152,60],[-162,58]],
+        // Greenland
+        [[-58,64],[-52,60],[-43,60],[-32,68],[-22,70],[-20,76],[-30,82],
+         [-50,80],[-58,76],[-55,70]],
+        // South America
+        [[-79,9],[-72,12],[-64,10],[-52,5],[-44,-3],[-35,-8],[-39,-15],
+         [-40,-22],[-48,-26],[-52,-33],[-58,-39],[-62,-41],[-65,-45],
+         [-67,-50],[-68,-55],[-71,-54],[-73,-46],[-73,-37],[-71,-30],
+         [-70,-20],[-75,-15],[-79,-8],[-80,-4],[-77,4]],
+        // Africa
+        [[-17,15],[-16,21],[-13,28],[-9,31],[-6,35],[0,36],[10,37],[11,34],
+         [20,32],[30,31],[32,31],[34,28],[35,24],[38,21],[40,15],[43,12],
+         [48,11],[51,12],[48,5],[42,-2],[40,-10],[38,-18],[35,-24],[32,-29],
+         [26,-34],[19,-35],[16,-29],[14,-22],[12,-18],[13,-10],[9,-1],[9,4],
+         [4,6],[-3,5],[-8,5],[-13,8],[-17,12]],
+        // Madagascar
+        [[44,-16],[49,-13],[50,-18],[47,-24],[45,-25],[44,-20]],
+        // Eurasia
+        [[-9,37],[-2,37],[0,39],[3,42],[7,43],[10,44],[12,42],[14,41],[16,38],
+         [18,40],[15,40],[14,45],[19,42],[22,37],[24,38],[27,37],[30,36],
+         [36,36],[34,31],[32,31],[35,28],[39,21],[43,12],[45,12],[55,17],
+         [59,22],[56,27],[51,28],[48,30],[57,27],[61,25],[66,25],[72,20],
+         [73,16],[77,8],[80,13],[85,19],[89,22],[92,21],[94,17],[97,15],
+         [98,10],[100,6],[103,1],[104,8],[107,11],[109,15],[106,20],[110,20],
+         [114,22],[118,25],[121,28],[122,31],[120,35],[122,38],[126,38],
+         [129,35],[130,42],[135,45],[141,50],[142,55],[150,60],[156,51],
+         [162,60],[170,66],[178,65],[160,70],[140,72],[120,73],[105,77],
+         [90,75],[75,72],[60,69],[45,68],[32,70],[25,71],[18,69],[12,65],
+         [5,61],[5,58],[8,55],[5,53],[2,51],[0,49],[-5,48],[-2,44],[-9,43]],
+        // Britain and Ireland
+        [[-5,50],[-3,53],[-5,55],[-3,58],[-1,57],[1,52],[1,51]],
+        [[-10,52],[-6,52],[-6,55],[-8,55],[-10,54]],
+        // Japan, Philippines, Indonesia, New Guinea
+        [[130,31],[133,34],[137,35],[140,36],[141,40],[142,44],[140,42],
+         [139,38],[135,34],[131,33]],
+        [[120,18],[122,16],[121,13],[122,10],[120,8],[119,12],[120,15]],
+        [[95,5],[100,0],[104,-3],[106,-6],[102,-4],[97,2]],
+        [[109,1],[113,4],[117,6],[119,1],[117,-3],[110,-3]],
+        [[105,-6],[110,-7],[114,-8],[114,-9],[108,-8]],
+        [[131,-1],[136,-2],[141,-3],[146,-6],[150,-9],[147,-9],[142,-8],
+         [136,-4],[132,-4]],
+        // Australia and New Zealand
+        [[113,-22],[114,-28],[115,-34],[118,-35],[124,-33],[130,-32],
+         [135,-35],[138,-36],[140,-38],[145,-38],[150,-37],[153,-30],
+         [153,-25],[151,-20],[149,-18],[146,-15],[142,-11],[142,-14],
+         [141,-18],[140,-20],[136,-15],[136,-12],[132,-11],[130,-13],
+         [126,-14],[122,-17],[118,-20],[114,-22]],
+        [[167,-46],[170,-44],[173,-42],[174,-41],[176,-38],[178,-37],
+         [175,-37],[174,-39],[173,-41],[170,-43],[168,-47]],
+        // Antarctica
+        [[-180,-70],[-120,-73],[-60,-68],[-45,-70],[0,-70],[60,-68],
+         [120,-66],[180,-70],[180,-84],[-180,-84]]
+      ];
+
+      function drawGrayline(now) {
+        var canvas = document.getElementById("grayline-map");
+        var width = canvas.clientWidth;
+        if (!width) return;
+        var height = width * 167 / 360;
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        var ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var styles = getComputedStyle(document.documentElement);
+        function cssVar(name) { return styles.getPropertyValue(name).trim(); }
+        function x(lon) { return (lon + 180) / 360 * width; }
+        function y(lat) { return (85 - lat) / 167 * height; }
+        var sun = sunPosition(now);
+
+        ctx.fillStyle = cssVar("--map-ocean");
+        ctx.fillRect(0, 0, width, height);
+
+        function traceLand() {
+          LAND.forEach(function (polygon) {
+            ctx.beginPath();
+            polygon.forEach(function (point, i) {
+              if (i === 0) ctx.moveTo(x(point[0]), y(point[1]));
+              else ctx.lineTo(x(point[0]), y(point[1]));
+            });
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+        ctx.fillStyle = cssVar("--map-land");
+        ctx.strokeStyle = cssVar("--map-coast");
+        ctx.lineWidth = 0.8;
+        traceLand();
+
+        // Night shading and grayline band, in 2-degree cells.
+        var cellW = 2 / 360 * width, cellH = 2 / 167 * height;
+        for (var lon = -180; lon < 180; lon += 2) {
+          for (var lat = 84; lat > -84; lat -= 2) {
+            var elevation = solarElevation(lat - 1, lon + 1, sun);
+            if (elevation < -6) ctx.fillStyle = cssVar("--map-night");
+            else if (elevation <= 6) ctx.fillStyle = cssVar("--map-grayline");
+            else continue;
+            ctx.fillRect(x(lon), y(lat), cellW + 0.5, cellH + 0.5);
+          }
+        }
+
+        // Coastlines again over the shading, plus a faint graticule.
+        ctx.fillStyle = "transparent";
+        ctx.strokeStyle = cssVar("--map-coast");
+        traceLand();
+        ctx.strokeStyle = cssVar("--border");
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        for (var glon = -150; glon < 180; glon += 30) {
+          ctx.moveTo(x(glon), 0); ctx.lineTo(x(glon), height);
+        }
+        for (var glat = -60; glat < 85; glat += 30) {
+          ctx.moveTo(0, y(glat)); ctx.lineTo(width, y(glat));
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Point where the sun is overhead.
+        ctx.beginPath();
+        ctx.arc(x(sun.subLon), y(sun.subLat), 5, 0, 2 * Math.PI);
+        ctx.fillStyle = cssVar("--accent");
+        ctx.globalAlpha = 0.85;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = cssVar("--surface");
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        function label(lines, px, py, align) {
+          ctx.font = "700 10px " + cssVar("--mono");
+          ctx.textAlign = align;
+          ctx.textBaseline = "middle";
+          lines.forEach(function (line, i) {
+            var ly = py + (i - (lines.length - 1) / 2) * 11;
+            ly = Math.max(7, Math.min(height - 7, ly));
+            ctx.strokeStyle = cssVar("--surface");
+            ctx.lineWidth = 3;
+            ctx.globalAlpha = 0.75;
+            ctx.strokeText(line, px, ly);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = cssVar("--text");
+            ctx.fillText(line, px, ly);
+          });
+        }
+
+        // Active expeditions, grouped where several share one location.
+        var groups = {};
+        activeExpeditions().forEach(function (exp) {
+          var key = exp.lat + "," + exp.lon;
+          if (!groups[key]) {
+            groups[key] = { lat: exp.lat, lon: exp.lon, entity: exp.entity, calls: [] };
+          }
+          groups[key].calls.push(exp.callsign);
+        });
+        Object.keys(groups).forEach(function (key) {
+          var group = groups[key];
+          var px = x(group.lon), py = y(group.lat);
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, 2 * Math.PI);
+          ctx.fillStyle = cssVar("--accent");
+          ctx.fill();
+          ctx.strokeStyle = cssVar("--surface");
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          var leftSide = group.lon > 150 ||
+            ["Senegal", "Sierra Leone", "Mozambique"].indexOf(group.entity) >= 0;
+          label(group.calls, px + (leftSide ? -7 : 7), py, leftSide ? "right" : "left");
+        });
+
+        // Visitor reference marker.
+        var coords = referenceCoords();
+        if (coords) {
+          var rx = x(coords.lon), ry = y(coords.lat);
+          ctx.beginPath();
+          ctx.arc(rx, ry, 5.5, 0, 2 * Math.PI);
+          ctx.fillStyle = cssVar("--signal");
+          ctx.fill();
+          ctx.strokeStyle = cssVar("--surface");
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          var refLeft = coords.lon > 140;
+          label([reference.country], rx + (refLeft ? -8 : 8), ry - 9,
+            refLeft ? "right" : "left");
+        }
+
+        renderGraylineInfo(now, sun, coords);
+      }
+
+      function renderGraylineInfo(now, sun, coords) {
+        var info = document.getElementById("grayline-info");
+        info.textContent = "";
+        var utcNow = utcSecFmt.format(now) + " UTC";
+        if (!coords) {
+          info.appendChild(document.createTextNode(
+            "No approximate coordinates for " + reference.country +
+            ", so there is no reference marker or sunrise/sunset time. " +
+            "Map computed for " + utcNow + ", updated every minute."));
+          return;
+        }
+        var elevation = solarElevation(coords.lat, coords.lon, sun);
+        var state = Math.abs(elevation) <= 6 ? "near the grayline"
+          : elevation > 6 ? "daytime" : "night";
+        var times = sunriseSunset(coords.lat, coords.lon, sun);
+        var text = "Reference point in " + reference.country +
+          " (approximate): it is " + state + " there now";
+        if (times) {
+          var nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+          function until(target) {
+            return ((target - nowMinutes) % 1440 + 1440) % 1440;
+          }
+          var toSunrise = until(times.sunrise);
+          var toSunset = until(times.sunset);
+          var next = toSunrise < toSunset
+            ? { name: "sunrise", at: times.sunrise, inMins: toSunrise }
+            : { name: "sunset", at: times.sunset, inMins: toSunset };
+          function duration(mins) {
+            var h = Math.floor(mins / 60), m = Math.round(mins % 60);
+            if (m === 60) { h += 1; m = 0; }
+            return h ? h + " h " + (m < 10 ? "0" : "") + m + " min" : m + " min";
+          }
+          text += ". Sunrise " + clockFromMinutes(times.sunrise) +
+            " UTC, sunset " + clockFromMinutes(times.sunset) + " UTC";
+          if (Math.abs(elevation) > 6) {
+            text += "; next grayline at " + next.name + " in " +
+              duration(next.inMins);
+          }
+          text += ".";
+        } else {
+          text += " (polar day or night, so no sunrise or sunset today).";
+        }
+        info.appendChild(document.createTextNode(text + " "));
+        info.appendChild(el("span", "dim",
+          "Map computed for " + utcNow + " from the sun's position, " +
+          "updated every minute; expedition positions are approximate."));
+      }
+
+      function render() {
+        var nowMs = Date.now();
+        var visible = visibleSpots();
+
+        // Reference summary + selector hints
+        var refNode = document.getElementById("reference");
+        refNode.textContent = "";
+        if (myCallsign) {
+          refNode.appendChild(document.createTextNode("Reference for "));
+          refNode.appendChild(el("strong", null, myCallsign));
+          refNode.appendChild(document.createTextNode(
+            ": " + reference.country + " · CQ zone " + reference.cq +
+            " · " + utcLabel(reference.utc) + " · " + CONTINENT_NAMES[reference.continent]));
+        } else {
+          refNode.appendChild(document.createTextNode(
+            "Showing spots relative to Italy (CQ zone 15 · UTC+1 · Europe). " +
+            "Enter your callsign to make it relative to you."));
+        }
+        refNode.appendChild(el("span", "approx",
+          "CQ zone and time zone come from the callsign prefix and are approximate " +
+          "for large countries with several zones. Your callsign stays in this page " +
+          "and is never sent anywhere."));
+        document.querySelector('[data-hint="country"]').textContent = baseCountry(reference.country);
+        document.querySelector('[data-hint="cq"]').textContent = "CQ zone " + reference.cq;
+        document.querySelector('[data-hint="timezone"]').textContent = utcLabel(reference.utc);
+        document.querySelector('[data-hint="continent"]').textContent =
+          CONTINENT_NAMES[reference.continent];
+
+        // Selector state + counts
+        document.querySelectorAll("[data-selector]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.dataset.selector === selector ? "true" : "false");
+        });
+        document.querySelectorAll("[data-count]").forEach(function (node) {
+          node.textContent = fetchedAt ? String(countFor(node.dataset.count)) : "–";
+        });
+
+        // Status line
+        var dot = document.getElementById("status-dot");
+        var statusText = document.getElementById("status-text");
+        if (loading && !fetchedAt) {
+          dot.className = "dot";
+          statusText.textContent = "Loading spots from the HamQTH cluster…";
+        } else if (fetchError && !fetchedAt) {
+          dot.className = "dot off";
+          statusText.textContent = "The HamQTH cluster is unreachable right now.";
+        } else {
+          dot.className = fetchError ? "dot off" : "dot";
+          statusText.textContent =
+            "Updated at " + utcSecFmt.format(new Date(fetchedAt)) +
+            " UTC · refreshes every minute" +
+            (fetchError ? " · last attempt failed, retrying automatically" : "");
+        }
+
+        // On the air now: latest spot per expedition within the filter
+        var onAir = [];
+        visible.forEach(function (spot) {
+          if (!onAir.some(function (s) { return s.dxcall === spot.dxcall; })) onAir.push(spot);
+        });
+        var onAirSection = document.getElementById("onair-section");
+        var onAirList = document.getElementById("onair");
+        onAirList.textContent = "";
+        onAirSection.hidden = onAir.length === 0;
+        onAir.forEach(function (spot) {
+          var li = el("li");
+          li.appendChild(el("span", "call", spot.dxcall));
+          li.appendChild(document.createTextNode(
+            " " + (spot.band ? spot.band.toLowerCase() : "") +
+            (modeLabel(spot) ? " " + modeLabel(spot) : "") + " · "
+          ));
+          li.appendChild(el("span", "when", relativeTime(spot.time, nowMs)));
+          onAirList.appendChild(li);
+        });
+
+        // Spot list / empty / error
+        var container = document.getElementById("spots-container");
+        container.textContent = "";
+        if (loading && !fetchedAt) {
+          var loadingBox = el("div", "empty");
+          loadingBox.appendChild(el("p", null, "Loading spots…"));
+          container.appendChild(loadingBox);
+        } else if (fetchError && !fetchedAt) {
+          var errBox = el("div", "empty");
+          errBox.appendChild(el("p", null, "Cannot reach the HamQTH cluster right now."));
+          errBox.appendChild(el("p", "sub",
+            "Check your connection and try again: spots also reload on their own every minute."));
+          var retry = el("button", null, "Try again");
+          retry.type = "button";
+          retry.addEventListener("click", function () { fetchSpots(true); });
+          errBox.appendChild(retry);
+          container.appendChild(errBox);
+        } else if (visible.length === 0) {
+          var emptyBox = el("div", "empty");
+          var who = selector === "country" ? "spotters in " + baseCountry(reference.country)
+            : selector === "cq" ? "spotters in CQ zone " + reference.cq
+            : selector === "timezone" ? "spotters in the " + utcLabel(reference.utc) + " time zone"
+            : "spotters in " + CONTINENT_NAMES[reference.continent];
+          emptyBox.appendChild(el("p", null, "No spots in the last 6 hours from " + who + "."));
+          emptyBox.appendChild(el("p", "sub",
+            activeExpeditions().length === 0
+              ? "There are no active expeditions to monitor right now."
+              : selector !== "continent"
+                ? "Try widening the filter, or wait: propagation can open at any moment."
+                : "The monitored expeditions have not been spotted recently from your continent."));
+          container.appendChild(emptyBox);
+        } else {
+          var list = el("ul", "spots");
+          visible.forEach(function (spot) {
+            var sameCountry = spot.info &&
+              baseCountry(spot.info.country) === baseCountry(reference.country);
+            var li = el("li", sameCountry ? "same-country" : null);
+
+            var timeBox = el("div", "spot-time");
+            var clock = el("div", "clock", utcFmt.format(new Date(spot.time)));
+            clock.appendChild(el("small", null, " UTC"));
+            timeBox.appendChild(clock);
+            timeBox.appendChild(el("div", "local",
+              localFmt.format(new Date(spot.time)) + " local"));
+            timeBox.appendChild(el("div", "ago", relativeTime(spot.time, nowMs)));
+            li.appendChild(timeBox);
+
+            var body = el("div", "spot-body");
+            var head = el("div", "spot-head");
+            head.appendChild(el("span", "dxcall", spot.dxcall));
+            if (spot.entity) head.appendChild(el("span", "entity", spot.entity));
+            var freq = el("span", "freq", (spot.freqKhz / 1000).toFixed(3));
+            freq.appendChild(el("small", null, " MHz"));
+            head.appendChild(freq);
+            if (spot.band) head.appendChild(el("span", "chip", spot.band));
+            var mode = modeLabel(spot);
+            if (mode) head.appendChild(el("span", "chip", mode));
+            body.appendChild(head);
+
+            var sub = el("div", "spot-sub");
+            sub.appendChild(el("span", "by", "spotted by"));
+            sub.appendChild(el("span", "spotter" + (sameCountry ? " home" : ""), spot.spotter));
+            if (sameCountry) sub.appendChild(el("span", "home-badge", "SAME COUNTRY"));
+            else if (spot.info) sub.appendChild(el("span", "spotter-country", spot.info.country));
+            if (spot.comment) sub.appendChild(el("span", "comment", spot.comment));
+            body.appendChild(sub);
+
+            li.appendChild(body);
+            list.appendChild(li);
+          });
+          container.appendChild(list);
+        }
+
+        // Expeditions, soonest-ending first; concluded ones marked
+        var spotCountByCall = {};
+        visible.forEach(function (s) {
+          spotCountByCall[s.dxcall] = (spotCountByCall[s.dxcall] || 0) + 1;
+        });
+        var today = todayUtc();
+        var sorted = EXPEDITIONS.slice().sort(function (a, b) {
+          return a.endDate < b.endDate ? -1 : a.endDate > b.endDate ? 1
+            : a.callsign < b.callsign ? -1 : 1;
+        });
+        var expList = document.getElementById("expeditions");
+        expList.textContent = "";
+        sorted.forEach(function (exp) {
+          var concluded = exp.endDate < today;
+          var li = el("li", concluded ? "concluded" : null);
+          var title = el("div");
+          title.appendChild(el("span", "exp-call", exp.callsign));
+          title.appendChild(el("span", "exp-entity", exp.entity));
+          li.appendChild(title);
+          li.appendChild(el("div", "exp-end", endLabel(exp)));
+          if (!concluded && fetchedAt) {
+            var count = spotCountByCall[exp.callsign] || 0;
+            li.appendChild(el("div", count > 0 ? "exp-spots" : "exp-none",
+              count > 0
+                ? count + (count === 1 ? " spot" : " spots") + " in the last 6 hours"
+                : "no recent spots with this filter"));
+          }
+          expList.appendChild(li);
+        });
+
+        // Propagation estimate and grayline follow the reference and the
+        // clock, so they refresh with every render (at least every minute).
+        renderPropagation(new Date(nowMs));
+        drawGrayline(new Date(nowMs));
+      }
+
+      function setRefreshButton() {
+        var btn = document.getElementById("refresh");
+        var waitMs = MIN_INTERVAL_MS - (Date.now() - lastFetchStarted);
+        if (loading) {
+          btn.disabled = true;
+          btn.textContent = "Refreshing…";
+        } else if (waitMs > 0 && fetchedAt) {
+          btn.disabled = true;
+          btn.textContent = "Refresh (" + Math.ceil(waitMs / 1000) + "s)";
+          setTimeout(setRefreshButton, 500);
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Refresh";
+        }
+      }
+
+      function fetchSpots(manual) {
+        var now = Date.now();
+        if (loading && lastFetchStarted) return;
+        if (now - lastFetchStarted < MIN_INTERVAL_MS) { setRefreshButton(); return; }
+        lastFetchStarted = now;
+        loading = true;
+        setRefreshButton();
+        render();
+
+        var active = activeExpeditions();
+        if (active.length === 0) {
+          allSpots = [];
+          fetchedAt = new Date().toISOString();
+          fetchError = null;
+          loading = false;
+          setRefreshButton();
+          render();
+          return;
+        }
+        var entityByCall = {};
+        active.forEach(function (e) { entityByCall[e.callsign] = e.entity; });
+        var calls = active.map(function (e) { return e.callsign; }).join(",");
+        // Worldwide spots (no continent filter): the four selectors are
+        // relative to the visitor, wherever they are.
+        var url = "https://www.hamqth.com/api/v2/spots?calls=" +
+          encodeURIComponent(calls) + "&limit=200";
+
+        fetch(url, { headers: { accept: "application/json" } })
+          .then(function (res) {
+            if (!res.ok) throw new Error("HamQTH " + res.status);
+            return res.json();
+          })
+          .then(function (payload) {
+            var cutoff = Date.now() - 6 * 60 * 60 * 1000;
+            var seen = {};
+            var spots = [];
+            (payload.spots || []).forEach(function (raw) {
+              var dxParts = String(raw.dxcall || "").toUpperCase().split("/").filter(Boolean);
+              var dxcall = dxParts.sort(function (a, b) { return b.length - a.length; })[0] || "";
+              var entity = entityByCall[dxcall];
+              if (!entity) return;
+              var t = Date.parse(raw.time);
+              if (isNaN(t) || t < cutoff) return;
+              var spotter = displayCall(raw.spotter);
+              var key = spotter + "|" + dxcall + "|" + raw.freq + "|" + raw.time;
+              if (seen[key]) return;
+              seen[key] = true;
+              spots.push({
+                dxcall: dxcall,
+                entity: entity,
+                spotter: spotter,
+                info: resolveCallsign(raw.spotter),
+                freqKhz: Number(raw.freq) || 0,
+                band: raw.band || "",
+                mode: raw.mode || "",
+                comment: String(raw.comment || "").trim(),
+                time: new Date(t).toISOString()
+              });
+            });
+            spots.sort(function (a, b) { return a.time < b.time ? 1 : -1; });
+            allSpots = spots;
+            fetchedAt = new Date().toISOString();
+            fetchError = null;
+          })
+          .catch(function () {
+            fetchError = "unreachable";
+          })
+          .then(function () {
+            loading = false;
+            setRefreshButton();
+            render();
+          });
+      }
+
+      document.querySelectorAll("[data-selector]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selector = btn.dataset.selector;
+          render();
+        });
+      });
+      document.getElementById("refresh").addEventListener("click", function () {
+        fetchSpots(true);
+      });
+
+      document.getElementById("callsign-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var input = document.getElementById("callsign");
+        var error = document.getElementById("callsign-error");
+        var value = input.value.toUpperCase().trim();
+        if (!value) {
+          myCallsign = "";
+          reference = DEFAULT_REFERENCE;
+          error.hidden = true;
+          render();
+          return;
+        }
+        var info = resolveCallsign(value);
+        // A bare prefix with no digit is not a callsign we can place.
+        if (!info || !/\d/.test(value)) {
+          error.textContent =
+            "I don't recognize the prefix of “" + value + "”, so I'm keeping the " +
+            "previous reference (" + reference.country + "). Check the callsign and try again.";
+          error.hidden = false;
+          return;
+        }
+        error.hidden = true;
+        myCallsign = value;
+        reference = info;
+        render();
+      });
+
+      render();
+      fetchSpots(false);
+      fetchPropagation();
+      setInterval(function () { fetchSpots(false); }, 60000);
+      setInterval(fetchPropagation, 15 * 60 * 1000);
+      window.addEventListener("resize", function () {
+        drawGrayline(new Date());
+      });
+      // Keep "min ago" labels fresh between fetches.
+      setInterval(function () { if (!loading) render(); }, 30000);
+    </script>
+  <!-- Optional: add your own analytics snippet here -->
+  </body>
+</html>
