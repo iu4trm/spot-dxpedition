@@ -355,6 +355,27 @@
       .map-legend .swatch.band { border-radius: 3px; width: 16px; }
       .map-card .grayline-info { margin: 8px 4px 4px; }
 
+      .changelog {
+        list-style: none; margin: 0; padding: 6px 16px;
+        background: var(--surface);
+        border-radius: var(--radius);
+      }
+      .changelog li {
+        display: flex; gap: 14px; align-items: baseline;
+        padding: 9px 0; font-size: .94rem;
+      }
+      .changelog li + li { border-top: 1px solid var(--border); }
+      .changelog time {
+        flex-shrink: 0; width: 86px;
+        font-family: var(--mono); font-size: .82rem; font-weight: 700;
+        color: var(--accent-strong); white-space: nowrap;
+      }
+      .changelog a { color: inherit; }
+      @media (max-width: 480px) {
+        .changelog li { flex-direction: column; gap: 2px; }
+        .changelog time { width: auto; }
+      }
+
       footer {
         margin-top: 34px;
         padding-top: 16px;
@@ -467,6 +488,18 @@
       <section aria-label="Monitored expeditions">
         <h2 class="plain">Monitored expeditions</h2>
         <ul class="expeditions" id="expeditions"></ul>
+      </section>
+
+      <section aria-label="What's new">
+        <h2 class="plain">What's new</h2>
+        <ul class="changelog">
+          <li><time datetime="2026-12-20">20 Dec 2026</time><span>Propagation reliability indicator: nearby spotters in the last 30 minutes, from weak to strong.</span></li>
+          <li><time datetime="2026-12-20">20 Dec 2026</time><span>Source code published on <a href="https://github.com/iu4trm/spot-dxpedition" target="_blank" rel="noopener">GitHub</a> under the MIT licence.</span></li>
+          <li><time datetime="2026-12-20">20 Dec 2026</time><span>Fourth filter: Same country, the narrowest of all.</span></li>
+          <li><time datetime="2026-12-20">20 Dec 2026</time><span>Visit statistics added (privacy-friendly, no cookies).</span></li>
+          <li><time datetime="2026-12-20">20 Dec 2026</time><span>Author signature added.</span></li>
+          <li><time datetime="2026-12-20">20 Dec 2026</time><span>First public release: callsign-based filters (same CQ zone / time zone / continent), live spots, NOAA propagation indices and grayline map.</span></li>
+        </ul>
       </section>
 
       <footer>

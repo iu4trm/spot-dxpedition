@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to Spot DXpedition, newest first.
+
+## 2026-12-20
+
+- Propagation reliability indicator: for each expedition, how many nearby spotters (matching the active filter) reported it in the last 30 minutes, from weak to strong. One nearby spot is a hint; several nearby spotters within a few minutes confirm the path is really open.
+- "What's new" section added to the page, tracking improvements.
+- Source code published on GitHub under the MIT licence.
+- Fourth spotter filter added: **Same country**, the narrowest of all, before Same CQ zone / Same time zone / Same continent.
+- Privacy-friendly visit statistics added to the live site (GoatCounter, no cookies). The snippet is not included in this repository copy.
+- Author signature added: by Massimiliano Losini, IU4TRM.
+- First public release: enter your callsign and filter DXpedition spots by spotters in your same CQ zone, same time zone or same continent; "On the air now" and last-6-hours spots from HamQTH, live NOAA propagation indices, real-time grayline map, monitored expedition list. Free static hosting on Netlify.
