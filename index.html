@@ -206,7 +206,7 @@
 
       /* Propagation reliability: distinct nearby spotters in the last 30 min */
       .reliability {
-        display: flex; align-items: center; gap: 8px;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
         margin-top: 6px;
         font-family: inherit; font-size: .86rem; line-height: 1.35;
         color: var(--dim);
@@ -451,8 +451,11 @@
 
       <section id="onair-section" aria-label="Expeditions on the air now" hidden>
         <h2>On the air now</h2>
-        <p class="onair-note">One nearby spot is a hint; several nearby spotters
-          within a few minutes confirm the path is really open.</p>
+        <p class="onair-note">The dots count distinct nearby spotters in the last
+          30 minutes: one is a hint, several confirm the path is really open.
+          “Fading” means none in the last 30 minutes — the expedition may still
+          have been spotted earlier in the last 6 hours, and the age of the last
+          nearby spot is shown next to the level.</p>
         <ul class="onair" id="onair"></ul>
       </section>
 
@@ -493,7 +496,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
-          <li><time datetime="2026-12-20">20 Dec 2026</time><span>Propagation reliability indicator: nearby spotters in the last 30 minutes, from weak to strong.</span></li>
+          <li><time datetime="2026-12-20">20 Dec 2026</time><span>Propagation reliability indicator: nearby spotters in the last 30 minutes, from weak to strong, with the age of the last nearby spot (“fading” = none in the last 30 minutes).</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Source code published on <a href="https://github.com/iu4trm/spot-dxpedition" target="_blank" rel="noopener">GitHub</a> under the MIT licence.</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Fourth filter: Same country, the narrowest of all.</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Visit statistics added (privacy-friendly, no cookies).</span></li>
@@ -1105,14 +1108,25 @@
       // Propagation reliability for one expedition: how many distinct
       // spotters matching the active selector spotted it in the last
       // 30 minutes. One spotter is a hint, several are a confirmation.
+      // The age of the last nearby spot (within the 6-hour spot list) is
+      // always reported too, so "fading" — none in the last 30 minutes —
+      // is not mistaken for "never spotted recently": an expedition can
+      // appear several times in the list and still be fading now.
       var RELIABILITY_WINDOW_MS = 30 * 60 * 1000;
       function reliabilityFor(dxcall, visible, nowMs) {
         var cutoff = nowMs - RELIABILITY_WINDOW_MS;
         var spotters = {};
         var count = 0;
+        var lastSpotTime = null;
+        var lastSpotMs = -Infinity;
         visible.forEach(function (spot) {
           if (spot.dxcall !== dxcall) return;
-          if (Date.parse(spot.time) < cutoff) return;
+          var spotMs = Date.parse(spot.time);
+          if (spotMs > lastSpotMs) {
+            lastSpotMs = spotMs;
+            lastSpotTime = spot.time;
+          }
+          if (spotMs < cutoff) return;
           if (spotters[spot.spotter]) return;
           spotters[spot.spotter] = true;
           count++;
@@ -1122,7 +1136,7 @@
           : count === 2 ? "fair"
           : count <= 4 ? "good"
           : "strong";
-        return { count: count, level: level };
+        return { count: count, level: level, lastSpotTime: lastSpotTime };
       }
 
       function reliabilityNode(dxcall, visible, nowMs) {
@@ -1141,6 +1155,9 @@
         node.appendChild(el("span", null, text + " ·"));
         node.appendChild(el("span", "level",
           rel.level === "fading" ? "fading" : rel.level + " signal"));
+        node.appendChild(el("span", null, rel.lastSpotTime
+          ? "· last nearby spot " + relativeTime(rel.lastSpotTime, nowMs)
+          : "· no nearby spot in 6 h"));
         return node;
       }
 
