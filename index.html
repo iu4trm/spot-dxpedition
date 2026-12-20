@@ -188,16 +188,41 @@
       }
       h2.plain { font-size: 1.15rem; letter-spacing: 0; text-transform: none; color: var(--text); }
 
-      .onair { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+      .onair-note { margin: -4px 2px 10px; font-size: .9rem; color: var(--dim); }
+      .onair {
+        list-style: none; margin: 0; padding: 0;
+        display: grid; gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      }
       .onair li {
         background: var(--signal-bg);
-        border-radius: 999px;
-        padding: 7px 14px;
+        border-radius: var(--radius);
+        padding: 10px 14px;
         font-family: var(--mono);
-        font-size: .92rem;
+        font-size: .95rem;
       }
       .onair .call { font-weight: 800; color: var(--signal); }
       .onair .when { color: var(--dim); font-family: inherit; font-size: .85rem; }
+
+      /* Propagation reliability: distinct nearby spotters in the last 30 min */
+      .reliability {
+        display: flex; align-items: center; gap: 8px;
+        margin-top: 6px;
+        font-family: inherit; font-size: .86rem; line-height: 1.35;
+        color: var(--dim);
+      }
+      .reliability .level { font-weight: 700; color: var(--text); white-space: nowrap; }
+      .reliability.weak .level, .reliability.fair .level { color: var(--fair); }
+      .reliability.good .level, .reliability.strong .level { color: var(--signal); }
+      .signal-dots { display: inline-flex; gap: 3px; flex-shrink: 0; }
+      .signal-dots i {
+        display: block; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--border);
+      }
+      .reliability.weak .signal-dots i.filled,
+      .reliability.fair .signal-dots i.filled { background: var(--fair); }
+      .reliability.good .signal-dots i.filled,
+      .reliability.strong .signal-dots i.filled { background: var(--signal); }
 
       .spots {
         list-style: none; margin: 0; padding: 0;
@@ -405,6 +430,8 @@
 
       <section id="onair-section" aria-label="Expeditions on the air now" hidden>
         <h2>On the air now</h2>
+        <p class="onair-note">One nearby spot is a hint; several nearby spotters
+          within a few minutes confirm the path is really open.</p>
         <ul class="onair" id="onair"></ul>
       </section>
 
@@ -1042,6 +1069,48 @@
         return allSpots.filter(function (s) { return matches(s, which); }).length;
       }
 
+      // Propagation reliability for one expedition: how many distinct
+      // spotters matching the active selector spotted it in the last
+      // 30 minutes. One spotter is a hint, several are a confirmation.
+      var RELIABILITY_WINDOW_MS = 30 * 60 * 1000;
+      function reliabilityFor(dxcall, visible, nowMs) {
+        var cutoff = nowMs - RELIABILITY_WINDOW_MS;
+        var spotters = {};
+        var count = 0;
+        visible.forEach(function (spot) {
+          if (spot.dxcall !== dxcall) return;
+          if (Date.parse(spot.time) < cutoff) return;
+          if (spotters[spot.spotter]) return;
+          spotters[spot.spotter] = true;
+          count++;
+        });
+        var level = count === 0 ? "fading"
+          : count === 1 ? "weak"
+          : count === 2 ? "fair"
+          : count <= 4 ? "good"
+          : "strong";
+        return { count: count, level: level };
+      }
+
+      function reliabilityNode(dxcall, visible, nowMs) {
+        var rel = reliabilityFor(dxcall, visible, nowMs);
+        var node = el("div", "reliability " + rel.level);
+        var dots = el("span", "signal-dots");
+        dots.setAttribute("aria-hidden", "true");
+        for (var i = 0; i < 5; i++) {
+          dots.appendChild(el("i", i < Math.min(rel.count, 5) ? "filled" : null));
+        }
+        node.appendChild(dots);
+        var text = rel.count === 0
+          ? "No nearby spotters in 30 min"
+          : rel.count + (rel.count === 1 ? " nearby spotter" : " nearby spotters") +
+            " in 30 min";
+        node.appendChild(el("span", null, text + " ·"));
+        node.appendChild(el("span", "level",
+          rel.level === "fading" ? "fading" : rel.level + " signal"));
+        return node;
+      }
+
       function el(tag, className, text) {
         var node = document.createElement(tag);
         if (className) node.className = className;
@@ -1542,6 +1611,7 @@
             (modeLabel(spot) ? " " + modeLabel(spot) : "") + " · "
           ));
           li.appendChild(el("span", "when", relativeTime(spot.time, nowMs)));
+          li.appendChild(reliabilityNode(spot.dxcall, visible, nowMs));
           onAirList.appendChild(li);
         });
 
@@ -1644,6 +1714,9 @@
               count > 0
                 ? count + (count === 1 ? " spot" : " spots") + " in the last 6 hours"
                 : "no recent spots with this filter"));
+            if (count > 0) {
+              li.appendChild(reliabilityNode(exp.callsign, visible, nowMs));
+            }
           }
           expList.appendChild(li);
         });
