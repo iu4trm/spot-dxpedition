@@ -2,6 +2,10 @@
 
 All notable changes to Spot DXpedition, newest first.
 
+## 2026-12-21
+
+- Added 5H1RK (Tanzania/Zanzibar, until 6 Jan 2027), JD1BMH (Ogasawara, until 1 Jan 2027) and HR5/F2JD (Honduras, until 15 Mar 2027) to the monitored expeditions, with grayline coordinates. Callsigns with a slash are now matched in full.
+
 ## 2026-12-20
 
 - Propagation reliability indicator: for each expedition, how many nearby spotters (matching the active filter) reported it in the last 30 minutes, from weak to strong. One nearby spot is a hint; several nearby spotters within a few minutes confirm the path is really open.

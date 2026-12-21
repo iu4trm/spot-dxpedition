@@ -496,6 +496,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-21">21 Dec 2026</time><span>Three expeditions added to the monitored list: 5H1RK (Tanzania, Zanzibar), JD1BMH (Ogasawara) and HR5/F2JD (Honduras).</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Propagation reliability indicator: nearby spotters in the last 30 minutes, from weak to strong, with the age of the last nearby spot (“fading” = none in the last 30 minutes).</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Source code published on <a href="https://github.com/iu4trm/spot-dxpedition" target="_blank" rel="noopener">GitHub</a> under the MIT licence.</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Fourth filter: Same country, the narrowest of all.</span></li>
@@ -533,7 +534,10 @@
         { callsign: "6W1RD", entity: "Senegal", endDate: "2027-01-15", lat: 14.4, lon: -14.5 },
         { callsign: "ZS7ANF", entity: "Antarctica", endDate: "2027-02-20", lat: -75, lon: 0 },
         { callsign: "FT4YM", entity: "Antarctica", endDate: "2027-02-20", lat: -75, lon: 0 },
-        { callsign: "RI1ANI", entity: "Antarctica", endDate: "2027-01-05", lat: -75, lon: 0 }
+        { callsign: "RI1ANI", entity: "Antarctica", endDate: "2027-01-05", lat: -75, lon: 0 },
+        { callsign: "5H1RK", entity: "Tanzania (Zanzibar)", endDate: "2027-01-06", lat: -6.16, lon: 39.19 },
+        { callsign: "JD1BMH", entity: "Ogasawara", endDate: "2027-01-01", lat: 27.09, lon: 142.19 },
+        { callsign: "HR5/F2JD", entity: "Honduras", endDate: "2027-03-15", lat: 15.5, lon: -86.8 }
       ];
 
       // Callsign prefix table: [prefixes, country, CQ zone, standard UTC offset, continent].
@@ -1830,8 +1834,31 @@
             var seen = {};
             var spots = [];
             (payload.spots || []).forEach(function (raw) {
-              var dxParts = String(raw.dxcall || "").toUpperCase().split("/").filter(Boolean);
-              var dxcall = dxParts.sort(function (a, b) { return b.length - a.length; })[0] || "";
+              // Match the full callsign first, so a portable expedition
+              // like HR5/F2JD is kept whole (HamQTH returns it that way
+              // and accepts it, URL-encoded, in the calls list). Only
+              // then fall back to the longest slash-separated part, so
+              // e.g. A33AA/P still matches A33AA, while a bare F2JD
+              // (the operator's home call) never matches HR5/F2JD.
+              var rawCall = displayCall(raw.dxcall);
+              var dxParts = rawCall.split("/").filter(Boolean);
+              var dxcall = "";
+              if (entityByCall[rawCall]) {
+                dxcall = rawCall;
+              } else {
+                for (var n = dxParts.length - 1; n >= 2 && !dxcall; n--) {
+                  var head = dxParts.slice(0, n).join("/");
+                  var tail = dxParts.slice(dxParts.length - n).join("/");
+                  if (entityByCall[head]) dxcall = head;
+                  else if (entityByCall[tail]) dxcall = tail;
+                }
+                if (!dxcall) {
+                  var longest = dxParts.slice().sort(function (a, b) {
+                    return b.length - a.length;
+                  })[0] || "";
+                  if (entityByCall[longest]) dxcall = longest;
+                }
+              }
               var entity = entityByCall[dxcall];
               if (!entity) return;
               var t = Date.parse(raw.time);
