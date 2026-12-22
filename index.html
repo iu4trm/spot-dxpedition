@@ -94,6 +94,8 @@
       .byline { margin: 10px 0 0; font-size: .95rem; color: var(--dim); }
       .byline strong { color: var(--text); font-weight: 700; }
       .byline .call { font-family: var(--mono); font-weight: 800; color: var(--accent-strong); letter-spacing: .03em; }
+      .byline a { color: var(--accent-strong); font-weight: 700; text-decoration: none; white-space: nowrap; }
+      .byline a:hover, .byline a:focus-visible { text-decoration: underline; }
       .refresh {
         flex-shrink: 0;
         border: 0;
@@ -410,7 +412,8 @@
             <strong>if a ham near you worked the expedition, propagation from your area
             is open</strong> on that band and mode. No guesswork, just go.
           </p>
-          <p class="byline">by <strong>Massimiliano Losini</strong>, <span class="call">IU4TRM</span></p>
+          <p class="byline">by <strong>Massimiliano Losini</strong>, <span class="call">IU4TRM</span> ·
+            <a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Follow Spot DXpedition on Facebook</a></p>
         </div>
         <button type="button" class="refresh" id="refresh">Refresh</button>
       </header>
@@ -496,6 +499,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-22">22 Dec 2026</time><span><a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a> launched, with a reel for each new DXpedition.</span></li>
           <li><time datetime="2026-12-21">21 Dec 2026</time><span>Three expeditions added to the monitored list: 5H1RK (Tanzania, Zanzibar), JD1BMH (Ogasawara) and HR5/F2JD (Honduras).</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Propagation reliability indicator: nearby spotters in the last 30 minutes, from weak to strong, with the age of the last nearby spot (“fading” = none in the last 30 minutes).</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Source code published on <a href="https://github.com/iu4trm/spot-dxpedition" target="_blank" rel="noopener">GitHub</a> under the MIT licence.</span></li>
@@ -511,7 +515,8 @@
           <a href="https://www.hamqth.com" target="_blank" rel="noopener">HamQTH</a> cluster,
           refreshed every minute.</p>
         <p>A free page, home-made by <strong>Massimiliano Losini, IU4TRM</strong> ·
-          <a href="mailto:iu4trm@gmail.com">iu4trm@gmail.com</a>. 73!</p>
+          <a href="mailto:iu4trm@gmail.com">iu4trm@gmail.com</a> ·
+          <a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a>. 73!</p>
       </footer>
     </main>
 
@@ -1942,6 +1947,6 @@
       // Keep "min ago" labels fresh between fetches.
       setInterval(function () { if (!loading) render(); }, 30000);
     </script>
-  <!-- Optional: add your own analytics snippet here -->
+    <script data-goatcounter="https://spotdxpedition.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   </body>
 </html>

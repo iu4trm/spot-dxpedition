@@ -1,5 +1,10 @@
 # Changelog
 
+
+## 2026-12-22
+
+- Launched the Spot DXpedition Facebook page and linked it from the site header, footer and What's new. A short reel will be prepared for each new DXpedition.
+
 All notable changes to Spot DXpedition, newest first.
 
 ## 2026-12-21

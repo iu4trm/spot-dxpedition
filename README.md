@@ -28,3 +28,6 @@ The list of tracked DXpeditions (callsign, entity, end date, approximate coordin
 ## License
 
 MIT. Free to use, copy and improve. 73 de IU4TRM.
+
+
+Follow the project on Facebook: https://www.facebook.com/profile.php?id=61597742887927
