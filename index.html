@@ -546,6 +546,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-22">22 Dec 2026</time><span>Time fixes: daylight saving now applied to time-zone offsets, spot local times shown at your reference, and rare stations in your own area no longer show a meaningless beam.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span>New optional <strong>Rare stations</strong> switch (off by default): stations from the most wanted DXCC entities (Club Log ranking, top 100 or top 150), with Most Wanted rank, beam heading and distance from your reference.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span><a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a> launched, with a reel for each new DXpedition.</span></li>
           <li><time datetime="2026-12-21">21 Dec 2026</time><span>Three expeditions added to the monitored list: 5H1RK (Tanzania, Zanzibar), JD1BMH (Ogasawara) and HR5/F2JD (Honduras).</span></li>
@@ -559,7 +560,7 @@
       </section>
 
       <footer>
-        <p>Times in <strong>UTC</strong>, with your local time underneath. Spot data from the public
+        <p>Times in <strong>UTC</strong>, with the local time at your reference underneath (daylight saving applied where in force). Spot data from the public
           <a href="https://www.hamqth.com" target="_blank" rel="noopener">HamQTH</a> cluster,
           refreshed every minute. Rare-station spots and Club Log Most Wanted ranks via the
           public <a href="https://www.ra3co.com/dx/api/" target="_blank" rel="noopener">RA3CO cluster API</a>,
@@ -1147,9 +1148,6 @@
       var utcSecFmt = new Intl.DateTimeFormat("en-GB", {
         timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
       });
-      var localFmt = new Intl.DateTimeFormat("en-GB", {
-        hour: "2-digit", minute: "2-digit", hour12: false
-      });
       var dateFmt = new Intl.DateTimeFormat("en-GB", {
         timeZone: "UTC", day: "numeric", month: "short", year: "numeric"
       });
@@ -1167,6 +1165,65 @@
         var h = Math.floor(abs);
         var m = Math.round((abs - h) * 60);
         return "UTC" + sign + h + (m ? ":" + (m < 10 ? "0" : "") + m : "");
+      }
+
+      // Daylight saving: the prefix table holds standard offsets; add one
+      // hour where DST is in force today. Approximate rules for the main
+      // regions (Europe, North America, NZ/Australia/Chile); countries not
+      // listed keep their standard offset all year.
+      var DST_EUROPE = ("Italy|Sardinia (Italy)|Vatican City|San Marino|" +
+        "Sovereign Military Order of Malta|Germany|France|Corsica (France)|" +
+        "Spain|Balearic Islands (Spain)|Canary Islands (Spain)|" +
+        "Ceuta & Melilla (Spain)|Portugal|Azores (Portugal)|" +
+        "Madeira (Portugal)|United Kingdom|Ireland|Belgium|Netherlands|" +
+        "Luxembourg|Switzerland|Liechtenstein|Austria|Czech Republic|" +
+        "Slovakia|Poland|Hungary|Denmark|Norway|Sweden|Finland|" +
+        "Aland Islands (Finland)|Estonia|Latvia|Lithuania|Croatia|Slovenia|" +
+        "Bosnia and Herzegovina|Serbia|Montenegro|North Macedonia|Albania|" +
+        "Kosovo|Bulgaria|Romania|Greece|Cyprus|Moldova|Faroe Islands|" +
+        "Andorra|Monaco|Gibraltar|Malta").split("|");
+      var DST_NORTH_AMERICA = ("United States|United States (East)|" +
+        "United States (West)|Alaska (USA)|Canada|Canada (Atlantic)|" +
+        "Canada (Quebec)|Canada (British Columbia)|Canada (Alberta)|" +
+        "Canada (North)|Cuba|Bahamas|Haiti").split("|");
+      function nthSundayUtc(year, month, n) {
+        var d = new Date(Date.UTC(year, month, 1));
+        var first = 1 + ((7 - d.getUTCDay()) % 7);
+        return Date.UTC(year, month, first + (n - 1) * 7);
+      }
+      function lastSundayUtc(year, month) {
+        var d = new Date(Date.UTC(year, month + 1, 0));
+        return Date.UTC(year, month, d.getUTCDate() - d.getUTCDay());
+      }
+      function dstActive(country, date) {
+        var t = date.getTime(), y = date.getUTCFullYear();
+        if (DST_EUROPE.indexOf(country) >= 0) {
+          return t >= lastSundayUtc(y, 2) && t < lastSundayUtc(y, 9);
+        }
+        if (DST_NORTH_AMERICA.indexOf(country) >= 0) {
+          return t >= nthSundayUtc(y, 2, 2) && t < nthSundayUtc(y, 10, 1);
+        }
+        if (country === "New Zealand") {
+          return t >= lastSundayUtc(y, 8) || t < nthSundayUtc(y, 3, 1);
+        }
+        if (country === "Australia" || country === "South Australia") {
+          return t >= nthSundayUtc(y, 9, 1) || t < nthSundayUtc(y, 3, 1);
+        }
+        if (country === "Chile") {
+          return t >= nthSundayUtc(y, 8, 1) || t < nthSundayUtc(y, 3, 1);
+        }
+        return false;
+      }
+      function currentUtc(info, date) {
+        if (!info) return null;
+        return info.utc + (dstActive(info.country, date || new Date()) ? 1 : 0);
+      }
+      // Spot time at the visitor's reference (not the browser's time zone).
+      function referenceLocalLabel(iso) {
+        var offset = currentUtc(reference);
+        var mins = Date.parse(iso) / 60000 + offset * 60;
+        return clockFromMinutes(((mins % 1440) + 1440) % 1440) +
+          " local (" + utcLabel(offset) + ")";
       }
 
       function modeLabel(spot) {
@@ -1222,7 +1279,7 @@
           return baseCountry(spot.info.country) === baseCountry(reference.country);
         }
         if (which === "cq") return spot.info.cq === reference.cq;
-        if (which === "timezone") return spot.info.utc === reference.utc;
+        if (which === "timezone") return currentUtc(spot.info) === currentUtc(reference);
         return spot.info.continent === reference.continent;
       }
       function visibleSpots() {
@@ -1443,7 +1500,7 @@
         return {
           deg: Math.round(deg),
           point: points[Math.round(deg / 22.5) % 16],
-          km: Math.round(km / 100) * 100
+          km: Math.round(km / 100) * 100, kmRaw: km
         };
       }
 
@@ -1568,7 +1625,7 @@
           clock.appendChild(el("small", null, " UTC"));
           timeBox.appendChild(clock);
           timeBox.appendChild(el("div", "local",
-            localFmt.format(new Date(spot.time)) + " local"));
+            referenceLocalLabel(spot.time)));
           timeBox.appendChild(el("div", "ago", relativeTime(spot.time, nowMs)));
           li.appendChild(timeBox);
 
@@ -1593,11 +1650,18 @@
           var to = entityCoords(spot);
           if (from && to) {
             var beam = beamHeading(from, to);
-            sub.appendChild(el("span", "beam",
-              "Beam " + beam.deg + "° " + beam.point));
-            sub.appendChild(el("span", "spotter-country",
-              "≈ " + beam.km.toLocaleString("en-GB") + " km from " +
-              baseCountry(reference.country)));
+            if (beam.kmRaw < 50) {
+              sub.appendChild(el("span", "beam", "Same area"));
+              sub.appendChild(el("span", "spotter-country",
+                "<50 km from " + baseCountry(reference.country) +
+                " — no beam needed"));
+            } else {
+              sub.appendChild(el("span", "beam",
+                "Beam " + beam.deg + "° " + beam.point));
+              sub.appendChild(el("span", "spotter-country",
+                "≈ " + beam.km.toLocaleString("en-GB") + " km from " +
+                baseCountry(reference.country)));
+            }
           }
           sub.appendChild(el("span", "by", "nearby spotters shown:"));
           sub.appendChild(el("span", "spotter",
@@ -2049,10 +2113,10 @@
           refNode.appendChild(el("strong", null, myCallsign));
           refNode.appendChild(document.createTextNode(
             ": " + reference.country + " · CQ zone " + reference.cq +
-            " · " + utcLabel(reference.utc) + " · " + CONTINENT_NAMES[reference.continent]));
+            " · " + utcLabel(currentUtc(reference)) + " · " + CONTINENT_NAMES[reference.continent]));
         } else {
           refNode.appendChild(document.createTextNode(
-            "Showing spots relative to Italy (CQ zone 15 · UTC+1 · Europe). " +
+            "Showing spots relative to Italy (CQ zone 15 · " + utcLabel(currentUtc(reference)) + " · Europe). " +
             "Enter your callsign to make it relative to you."));
         }
         refNode.appendChild(el("span", "approx",
@@ -2061,7 +2125,7 @@
           "and is never sent anywhere."));
         document.querySelector('[data-hint="country"]').textContent = baseCountry(reference.country);
         document.querySelector('[data-hint="cq"]').textContent = "CQ zone " + reference.cq;
-        document.querySelector('[data-hint="timezone"]').textContent = utcLabel(reference.utc);
+        document.querySelector('[data-hint="timezone"]').textContent = utcLabel(currentUtc(reference));
         document.querySelector('[data-hint="continent"]').textContent =
           CONTINENT_NAMES[reference.continent];
 
@@ -2132,7 +2196,7 @@
           var emptyBox = el("div", "empty");
           var who = selector === "country" ? "spotters in " + baseCountry(reference.country)
             : selector === "cq" ? "spotters in CQ zone " + reference.cq
-            : selector === "timezone" ? "spotters in the " + utcLabel(reference.utc) + " time zone"
+            : selector === "timezone" ? "spotters in the " + utcLabel(currentUtc(reference)) + " time zone"
             : "spotters in " + CONTINENT_NAMES[reference.continent];
           emptyBox.appendChild(el("p", null, "No spots in the last 6 hours from " + who + "."));
           emptyBox.appendChild(el("p", "sub",
@@ -2154,7 +2218,7 @@
             clock.appendChild(el("small", null, " UTC"));
             timeBox.appendChild(clock);
             timeBox.appendChild(el("div", "local",
-              localFmt.format(new Date(spot.time)) + " local"));
+              referenceLocalLabel(spot.time)));
             timeBox.appendChild(el("div", "ago", relativeTime(spot.time, nowMs)));
             li.appendChild(timeBox);
 
