@@ -15,13 +15,14 @@ A DX cluster spot tells you a DXpedition is on the air, but not whether you can 
 - Enter your own callsign: country, CQ zone, time zone and continent are derived from the prefix (full European prefix table plus major countries worldwide; approximate for large countries spanning several zones or time zones).
 - Four spotter filters, from narrowest to widest: **Same country**, **Same CQ zone**, **Same time zone** (default), **Same continent**, each with a spot count. Spotters from your own country are highlighted.
 - "On the air now" and spots from the last 6 hours for the tracked active DXpeditions, from the public HamQTH cluster feed, fetched by the visitor's browser and refreshed every minute. Times in UTC with local time below.
+- **Rare stations** (optional, off by default): stations from the most wanted DXCC entities (Club Log Most Wanted ranking, top 100 or top 150 threshold), filtered by the same spotter filters, each with its Most Wanted rank, approximate beam heading and distance from your reference. Data from the public [RA3CO cluster API](https://www.ra3co.com/dx/api/), loaded only when switched on; the source lists at most 6 spotters per station, so filtering uses those listed spotters.
 - **Propagation now**: solar flux, Kp, A index and solar wind from NOAA SWPC, with a qualitative per-band outlook.
 - **Grayline map**: real-time day/night terminator computed in the browser, your reference location, approximate DXpedition locations, sunrise/sunset UTC.
 - No account, no tracking: your callsign stays in the page and is never transmitted.
 
 ## Running it
 
-Open `index.html` in a browser, or drop it on any static host. Spots and propagation indices are fetched client-side from HamQTH and NOAA, so hosting costs nothing regardless of visitor count.
+Open `index.html` in a browser, or drop it on any static host. Spots and propagation indices are fetched client-side from HamQTH and NOAA (rare-station spots, only if enabled, from the RA3CO cluster API), so hosting costs nothing regardless of visitor count.
 
 ## Updating the expedition list (no redeploy)
 

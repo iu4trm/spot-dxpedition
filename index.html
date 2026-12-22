@@ -180,6 +180,31 @@
       }
       .status .dot.off { background: var(--danger); }
 
+      .rare-bar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+        margin-top: 14px; padding: 12px 14px;
+        background: var(--surface); border-radius: var(--radius);
+      }
+      .rare-bar .rare-label { font-weight: 700; }
+      .rare-bar .rare-hint { color: var(--dim); font-size: .88rem; flex: 1 1 220px; }
+      .rare-toggle, .rare-threshold button {
+        border: 1.5px solid var(--border); border-radius: 999px;
+        background: var(--bg); color: var(--dim); font-weight: 700;
+        padding: 7px 14px; min-height: 40px;
+      }
+      .rare-toggle[aria-pressed="true"], .rare-threshold button[aria-pressed="true"] {
+        background: var(--accent); border-color: transparent; color: var(--on-accent);
+      }
+      .rare-threshold { display: inline-flex; gap: 4px; }
+      .rare-threshold button:disabled { opacity: .45; }
+      .rank-badge {
+        background: var(--fair-bg); color: var(--fair);
+        border-radius: 6px; padding: 2px 7px;
+        font-family: var(--mono); font-size: .78rem; font-weight: 800;
+        align-self: center; white-space: nowrap;
+      }
+      .beam { font-family: var(--mono); font-weight: 800; color: var(--signal); white-space: nowrap; }
+
       h2 {
         margin: 26px 0 10px;
         font-size: .85rem;
@@ -452,6 +477,17 @@
         <span class="dot" id="status-dot"></span><span id="status-text">Loading spots from the HamQTH cluster…</span>
       </p>
 
+      <div class="rare-bar">
+        <span class="rare-label">Rare stations</span>
+        <button type="button" class="rare-toggle" id="rare-toggle" aria-pressed="false">Off</button>
+        <span class="rare-threshold" role="group" aria-label="Most Wanted threshold">
+          <button type="button" data-rare-top="100" aria-pressed="false" disabled>Top 100</button>
+          <button type="button" data-rare-top="150" aria-pressed="true" disabled>Top 150</button>
+        </span>
+        <span class="rare-hint">Optional: also show stations from the most wanted DXCC
+          entities (Club Log ranking), with the beam heading from your reference.</span>
+      </div>
+
       <section id="onair-section" aria-label="Expeditions on the air now" hidden>
         <h2>On the air now</h2>
         <p class="onair-note">The dots count distinct nearby spotters in the last
@@ -467,6 +503,17 @@
         <div id="spots-container">
           <div class="empty"><p>Loading spots…</p></div>
         </div>
+      </section>
+
+      <section id="rare-section" aria-label="Rare stations" hidden>
+        <h2>Rare stations · Most Wanted <span id="rare-top-label">top 150</span></h2>
+        <p class="onair-note">Stations in rare DXCC entities spotted in the last 6 hours,
+          filtered with the same spotter filter above and ranked by Club Log Most Wanted
+          position. Beam heading and distance are approximate, from your reference point
+          to the entity. The source lists at most 6 spotters per station, so the filter
+          uses those listed spotters: a station can be missing even if someone nearer
+          heard it. Monitored DXpeditions are not repeated here.</p>
+        <div id="rare-container"></div>
       </section>
 
       <section aria-label="Propagation now">
@@ -499,6 +546,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-22">22 Dec 2026</time><span>New optional <strong>Rare stations</strong> switch (off by default): stations from the most wanted DXCC entities (Club Log ranking, top 100 or top 150), with Most Wanted rank, beam heading and distance from your reference.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span><a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a> launched, with a reel for each new DXpedition.</span></li>
           <li><time datetime="2026-12-21">21 Dec 2026</time><span>Three expeditions added to the monitored list: 5H1RK (Tanzania, Zanzibar), JD1BMH (Ogasawara) and HR5/F2JD (Honduras).</span></li>
           <li><time datetime="2026-12-20">20 Dec 2026</time><span>Propagation reliability indicator: nearby spotters in the last 30 minutes, from weak to strong, with the age of the last nearby spot (“fading” = none in the last 30 minutes).</span></li>
@@ -513,7 +561,9 @@
       <footer>
         <p>Times in <strong>UTC</strong>, with your local time underneath. Spot data from the public
           <a href="https://www.hamqth.com" target="_blank" rel="noopener">HamQTH</a> cluster,
-          refreshed every minute.</p>
+          refreshed every minute. Rare-station spots and Club Log Most Wanted ranks via the
+          public <a href="https://www.ra3co.com/dx/api/" target="_blank" rel="noopener">RA3CO cluster API</a>,
+          loaded only if you switch Rare stations on.</p>
         <p>A free page, home-made by <strong>Massimiliano Losini, IU4TRM</strong> ·
           <a href="mailto:iu4trm@gmail.com">iu4trm@gmail.com</a> ·
           <a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a>. 73!</p>
@@ -1080,6 +1130,13 @@
       var loading = true;
       var lastFetchStarted = 0;
       var MIN_INTERVAL_MS = 15000; // never query HamQTH more often than this
+      var rareOn = false; // optional Rare stations, off by default
+      var rareTop = 150; // Most Wanted threshold: 100 or 150
+      var rareSpots = [];
+      var rareFetchedAt = null;
+      var rareError = false;
+      var rareLoading = false;
+      var lastRareFetchStarted = 0;
       var propagation = null; // { sfi, kp, aIndex, wind, kpTime, fetchedAt }
       var propagationError = false;
       var lastPropagationFetch = 0;
@@ -1236,6 +1293,325 @@
         if (className) node.className = className;
         if (text != null) node.textContent = text;
         return node;
+      }
+
+      // ---- Rare stations (optional, off by default) ----
+      // Spots of stations in the most wanted DXCC entities, from the public
+      // RA3CO cluster API (no key, CORS open), which carries the Club Log
+      // Most Wanted rank of each entity. Loaded only when switched on.
+      // The API lists at most 6 spotters per station, so the spotter filter
+      // can only use those listed spotters (stated on the page).
+      var RARE_API = "https://ra3co.com/dx/api/cluster";
+
+      // Approximate coordinates per DXCC entity (Club Log naming), for the
+      // beam heading. Entities missing here fall back to the coordinates of
+      // the country resolved from the station callsign.
+      var ENTITY_COORDS = {};
+      ("DPRK (North Korea)|39.03,125.75;North Korea|39.03,125.75;" +
+       "Johnston Island|16.73,-169.53;Kure Island|28.39,-178.3;" +
+       "San Felix Islands|-26.3,-80.1;Desventuradas Islands|-26.35,-80.05;" +
+       "Kerguelen Island|-49.35,70.2;Peter I Island|-68.8,-90.6;" +
+       "Scarborough Reef|15.13,117.75;Pratas Island|20.7,116.72;" +
+       "Aves Island|15.67,-63.62;Bouvet Island|-54.42,3.35;" +
+       "Midway Island|28.2,-177.38;Macquarie Island|-54.62,158.86;" +
+       "Desecheo Island|18.38,-67.48;Saint Peter and Paul Rocks|0.92,-29.35;" +
+       "Trindade & Martim Vaz Islands|-20.5,-29.3;Mount Athos|40.27,24.33;" +
+       "South Sandwich Islands|-57.8,-26.4;South Georgia Island|-54.3,-36.7;" +
+       "Palmyra & Jarvis Islands|5.87,-162.08;" +
+       "New Zealand Subantarctic Islands|-50.7,166.1;" +
+       "Chesterfield Islands|-19.87,158.33;Minami Torishima|24.29,153.98;" +
+       "Marcus Island|24.29,153.98;Heard Island|-53.1,73.5;" +
+       "Tromelin Island|-15.9,54.42;Crozet Island|-46.43,51.86;" +
+       "Glorioso Islands|-11.58,47.3;Mellish Reef|-17.4,155.8;" +
+       "Willis Island|-16.29,149.97;Tokelau Islands|-9.19,-171.85;" +
+       "Central Kiribati|-4.7,-171.3;Banaba Island|-0.86,169.53;" +
+       "Temotu Province|-10.7,166;Chagos Islands|-7.3,72.4;" +
+       "Andaman & Nicobar Islands|11.7,92.9;Lakshadweep Islands|10.57,72.64;" +
+       "Svalbard|78.22,15.65;Jan Mayen|71, -8.5;Franz Josef Land|80.8,55;" +
+       "Market Reef|60.3,19.13;Ogasawara|27.09,142.19;" +
+       "Dodecanese|36.4,28.2;Crete|35.24,24.9;European Turkey|41.2,28.5;" +
+       "Agalega & St. Brandon Islands|-10.42,56.62;Rodriguez Island|-19.72,63.42;" +
+       "Juan de Nova, Europa|-17.05,42.72;Juan Fernandez Islands|-33.64,-78.85;" +
+       "Easter Island|-27.11,-109.35;Galapagos Islands|-0.95,-90.97;" +
+       "Clipperton Island|10.3,-109.22;Revillagigedo|18.8,-112.75;" +
+       "Cocos Island|5.53,-87.06;Malpelo Island|3.98,-81.6;" +
+       "San Andres & Providencia|12.55,-81.72;Navassa Island|18.4,-75.01;" +
+       "Sable Island|43.93,-59.91;St. Paul Island|47.22,-60.15;" +
+       "Bermuda|32.3,-64.78;St. Pierre & Miquelon|46.78,-56.18;" +
+       "Anguilla|18.22,-63.07;Montserrat|16.74,-62.19;" +
+       "British Virgin Islands|18.42,-64.62;Turks & Caicos Islands|21.78,-71.8;" +
+       "Sint Maarten|18.07,-63.05;Saba & St. Eustatius|17.63,-63.23;" +
+       "St. Barthelemy|17.9,-62.83;Bonaire|12.18,-68.27;Curacao|12.17,-68.93;" +
+       "Fernando de Noronha|-3.85,-32.42;South Shetland Islands|-62.2,-58.9;" +
+       "Antarctica|-75,0;Wallis & Futuna Islands|-13.77,-177.16;" +
+       "American Samoa|-14.28,-170.7;Norfolk Island|-29.04,167.95;" +
+       "Chatham Islands|-43.95,-176.5;Kermadec Islands|-29.27,-177.92;" +
+       "Austral Islands|-23.4,-150;Marquesas Islands|-9.45,-139.4;" +
+       "Pitcairn Island|-25.07,-130.1;Ducie Island|-24.68,-124.78;" +
+       "Rotuma Island|-12.5,177.08;Conway Reef|-21.73,174.65;" +
+       "Minami Torishima|24.29,153.98;Spratly Islands|8.9,114.3;" +
+       "United Nations HQ|40.75,-73.97;Republic of the Congo|-4.26,15.24;" +
+       "Democratic Republic of the Congo|-4.32,15.31;" +
+       "Republic of South Sudan|4.86,31.57;Cote d'Ivoire|5.36,-4.01;" +
+       "Ivory Coast|5.36,-4.01;Sao Tome & Principe|0.34,6.73;" +
+       "St. Helena|-15.96,-5.7;Ascension Island|-7.92,-14.42;" +
+       "Canary Islands|28.3,-16.5;Balearic Islands|39.6,2.9;" +
+       "Ceuta & Melilla|35.9,-5.35;Madeira Islands|32.67,-16.92;" +
+       "Azores|38.7,-27.2;Corsica|42.15,9;Sardinia|40.1,9;" +
+       "Aland Islands|60.12,19.93;Faroe Islands|62.01,-6.77;" +
+       "Gibraltar|36.14,-5.35;Sovereign Military Order of Malta|41.9,12.5;" +
+       "Vatican City|41.9,12.45;San Marino|43.94,12.46;" +
+       "Kaliningrad|54.71,20.45;Asiatic Russia|55.03,82.92;" +
+       "European Russia|55.76,37.62;Hawaii|21.31,-157.86;Alaska|61.22,-149.9;" +
+       "Puerto Rico|18.47,-66.11;US Virgin Islands|18.34,-64.93;" +
+       "Guam|13.44,144.79;Wake Island|19.3,166.63;" +
+       "Mariana Islands|15.18,145.75;Marshall Islands|7.12,171.27;" +
+       "East Malaysia|5.98,116.07;West Malaysia|3.14,101.69;" +
+       "Timor-Leste|-8.56,125.57;East Timor|-8.56,125.57;" +
+       "Andaman Islands|11.7,92.9;Nicobar Islands|9.15,92.87;" +
+       "Zanzibar|-6.16,39.19;Tanzania|-6.16,35.75;Uganda|0.35,32.58;" +
+       "Tonga|-21.14,-175.2;Fiji|-18.12,178.44;Samoa|-13.85,-171.75;" +
+       "Vanuatu|-17.74,168.31;Solomon Islands|-9.43,159.95;" +
+       "Papua New Guinea|-9.44,147.18;New Caledonia|-22.27,166.46;" +
+       "Kiribati|1.43,173;Tuvalu|-8.52,179.2;Nauru|-0.52,166.92;" +
+       "Micronesia|6.92,158.16;Palau|7.5,134.58;Cook Islands|-21.24,-159.78;" +
+       "French Polynesia|-17.68,-149.57;Falkland Islands|-51.7,-58.8;" +
+       "Greenland|64.18,-51.72;Iceland|64.15,-21.94;" +
+       "Myanmar|19.76,96.17;Bhutan|27.47,89.64;Nepal|27.71,85.32;" +
+       "Bangladesh|23.81,90.41;Afghanistan|34.53,69.17;Yemen|15.37,44.19;" +
+       "Syria|33.51,36.29;Turkmenistan|37.95,58.38;Eritrea|15.32,38.93;" +
+       "Somalia|2.05,45.32;Libya|32.9,13.19;Sudan|15.5,32.53;" +
+       "Chad|12.13,15.04;Mali|12.64,-8;Niger|13.51,2.11;" +
+       "Mauritania|18.09,-15.95;Guinea|9.64,-13.58;Sierra Leone|8.48,-13.23;" +
+       "Liberia|6.32,-10.81;Cameroon|3.85,11.5;Gabon|0.42,9.47;" +
+       "Central African Republic|4.39,18.56;Equatorial Guinea|3.75,8.78;" +
+       "Angola|-8.84,13.23;Zambia|-15.42,28.28;Zimbabwe|-17.83,31.05;" +
+       "Botswana|-24.63,25.92;Namibia|-22.56,17.07;Lesotho|-29.31,27.48;" +
+       "Eswatini|-26.31,31.14;Malawi|-13.96,33.79;Mozambique|-25.97,32.58;" +
+       "Madagascar|-18.91,47.54;Mauritius|-20.16,57.5;Seychelles|-4.68,55.49;" +
+       "Comoros|-11.88,43.87;Mayotte|-12.83,45.15;Reunion|-21.12,55.46;" +
+       "Tunisia|36.81,10.18;Algeria|36.75,3.06;Morocco|34.02,-6.84;" +
+       "Senegal|14.72,-17.47;Gambia|13.45,-16.58;Guinea-Bissau|11.86,-15.6;" +
+       "Burkina Faso|12.37,-1.52;Cape Verde|14.92,-23.51;Ghana|5.6,-0.19;" +
+       "Togo|6.14,1.22;Benin|6.5,2.62;Nigeria|9.08,7.49;" +
+       "Ethiopia|9.03,38.74;Djibouti|11.59,43.15;Kenya|-1.29,36.82;" +
+       "Burundi|-3.43,29.93;Rwanda|-1.94,30.06;South Africa|-25.75,28.19;" +
+       "Cayman Islands|19.3,-81.25;Haiti|18.54,-72.34;Cuba|23.11,-82.37;" +
+       "Jamaica|17.99,-76.79;Bahamas|25.04,-77.35;Barbados|13.19,-59.61;" +
+       "Grenada|12.12,-61.68;Saint Lucia|13.91,-60.98;Dominica|15.3,-61.39;" +
+       "St. Vincent|13.16,-61.22;Antigua & Barbuda|17.12,-61.85;" +
+       "St. Kitts & Nevis|17.3,-62.72;Martinique|14.64,-61.02;" +
+       "Guadeloupe|16.24,-61.58;Aruba|12.52,-70.03;" +
+       "Trinidad & Tobago|10.65,-61.52;Guyana|6.8,-58.16;" +
+       "Suriname|5.85,-55.2;French Guiana|4.92,-52.31;" +
+       "Venezuela|10.48,-66.9;Colombia|4.71,-74.07;Ecuador|-0.18,-78.47;" +
+       "Peru|-12.05,-77.04;Bolivia|-16.49,-68.12;Paraguay|-25.26,-57.58;" +
+       "Uruguay|-34.9,-56.16;Chile|-33.45,-70.67;Argentina|-34.6,-58.38;" +
+       "Brazil|-15.79,-47.88;Honduras|14.1,-87.22;Guatemala|14.63,-90.55;" +
+       "Belize|17.25,-88.77;El Salvador|13.69,-89.22;Nicaragua|12.11,-86.24;" +
+       "Costa Rica|9.93,-84.09;Panama|8.98,-79.52;Mexico|19.43,-99.13"
+      ).split(";").forEach(function (entry) {
+        var parts = entry.split("|");
+        var latLon = parts[1].split(",");
+        ENTITY_COORDS[parts[0]] = { lat: Number(latLon[0]), lon: Number(latLon[1]) };
+      });
+
+      function entityCoords(spot) {
+        if (ENTITY_COORDS[spot.entity]) return ENTITY_COORDS[spot.entity];
+        if (COUNTRY_COORDS[spot.entity]) return COUNTRY_COORDS[spot.entity];
+        var info = resolveCallsign(spot.call);
+        if (info && COUNTRY_COORDS[info.country]) return COUNTRY_COORDS[info.country];
+        return null;
+      }
+
+      // Great-circle initial bearing (degrees, 0 = north) and distance.
+      function beamHeading(from, to) {
+        var dLon = (to.lon - from.lon) * RAD;
+        var lat1 = from.lat * RAD, lat2 = to.lat * RAD;
+        var y = Math.sin(dLon) * Math.cos(lat2);
+        var x = Math.cos(lat1) * Math.sin(lat2) -
+          Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+        var deg = Math.atan2(y, x) / RAD;
+        deg = ((deg % 360) + 360) % 360;
+        var dLat = (to.lat - from.lat) * RAD;
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1) * Math.cos(lat2) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        var km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        var points = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+          "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+        return {
+          deg: Math.round(deg),
+          point: points[Math.round(deg / 22.5) % 16],
+          km: Math.round(km / 100) * 100
+        };
+      }
+
+      function matchesInfo(info, which) {
+        return matches({ info: info }, which);
+      }
+
+      function rareNearbySpotters(spot) {
+        return (spot.spotters || []).filter(function (name) {
+          var clean = String(name || "").toUpperCase().replace(/-[A-Z0-9]+$/, "");
+          return matchesInfo(resolveCallsign(clean), selector);
+        });
+      }
+
+      function fetchRare(manual) {
+        if (!rareOn || rareLoading) return;
+        var now = Date.now();
+        if (!manual && now - lastRareFetchStarted < 45000) return;
+        lastRareFetchStarted = now;
+        rareLoading = true;
+        render();
+        var url = RARE_API + "?top=" + rareTop + "&minutes=360&limit=200";
+        fetch(url, { headers: { accept: "application/json" } })
+          .then(function (res) {
+            if (!res.ok) throw new Error("rare " + res.status);
+            return res.json();
+          })
+          .then(function (payload) {
+            var expeditionCalls = {};
+            activeExpeditions().forEach(function (e) { expeditionCalls[e.callsign] = true; });
+            var seen = {}, spots = [];
+            (payload.spots || []).forEach(function (raw) {
+              var call = displayCall(raw.call);
+              var rank = Number(raw.most_wanted_rank);
+              var t = Date.parse(raw.time);
+              if (!call || !rank || rank > rareTop || isNaN(t)) return;
+              if (expeditionCalls[call]) return; // already shown above
+              var key = call + "|" + (raw.band || "") + "|" + (raw.mode || "");
+              if (seen[key]) return;
+              seen[key] = true;
+              spots.push({
+                call: call,
+                entity: String(raw.entity || "").trim(),
+                rank: rank,
+                freqKhz: Number(raw.khz) || 0,
+                band: raw.band || "",
+                mode: raw.mode || "",
+                comment: String(raw.comment || "").trim(),
+                time: new Date(t).toISOString(),
+                spotters: Array.isArray(raw.spotters) ? raw.spotters : [],
+                spottersTotal: Number(raw.spotters_total) || 0
+              });
+            });
+            spots.sort(function (a, b) {
+              return a.rank - b.rank || (a.time < b.time ? 1 : -1);
+            });
+            rareSpots = spots;
+            rareFetchedAt = new Date().toISOString();
+            rareError = false;
+          })
+          .catch(function () { rareError = true; })
+          .then(function () {
+            rareLoading = false;
+            render();
+          });
+      }
+
+      function renderRare(nowMs) {
+        var section = document.getElementById("rare-section");
+        var toggle = document.getElementById("rare-toggle");
+        toggle.setAttribute("aria-pressed", rareOn ? "true" : "false");
+        toggle.textContent = rareOn ? "On" : "Off";
+        document.querySelectorAll("[data-rare-top]").forEach(function (btn) {
+          btn.disabled = !rareOn;
+          btn.setAttribute("aria-pressed",
+            Number(btn.dataset.rareTop) === rareTop ? "true" : "false");
+        });
+        section.hidden = !rareOn;
+        if (!rareOn) return;
+        document.getElementById("rare-top-label").textContent = "top " + rareTop;
+        var container = document.getElementById("rare-container");
+        container.textContent = "";
+        if (rareLoading && !rareFetchedAt) {
+          var loadingBox = el("div", "empty");
+          loadingBox.appendChild(el("p", null, "Loading rare stations…"));
+          container.appendChild(loadingBox);
+          return;
+        }
+        if (rareError && !rareFetchedAt) {
+          var errBox = el("div", "empty");
+          errBox.appendChild(el("p", null, "Rare-station data is unreachable right now."));
+          errBox.appendChild(el("p", "sub",
+            "DXpedition spots above are unaffected. Try again in a minute."));
+          var retry = el("button", null, "Try again");
+          retry.type = "button";
+          retry.addEventListener("click", function () { fetchRare(true); });
+          errBox.appendChild(retry);
+          container.appendChild(errBox);
+          return;
+        }
+        var visible = rareSpots
+          .map(function (spot) { return { spot: spot, nearby: rareNearbySpotters(spot) }; })
+          .filter(function (row) { return row.nearby.length > 0; });
+        if (!visible.length) {
+          var emptyBox = el("div", "empty");
+          emptyBox.appendChild(el("p", null,
+            "No rare stations in the top " + rareTop +
+            " spotted by the listed nearby spotters in the last 6 hours."));
+          emptyBox.appendChild(el("p", "sub",
+            "Try the wider spotter filter above" +
+            (rareTop === 100 ? ", or the top 150 threshold." : ".")));
+          container.appendChild(emptyBox);
+          return;
+        }
+        var from = referenceCoords();
+        var list = el("ul", "spots");
+        visible.forEach(function (row) {
+          var spot = row.spot;
+          var li = el("li");
+          var timeBox = el("div", "spot-time");
+          var clock = el("div", "clock", utcFmt.format(new Date(spot.time)));
+          clock.appendChild(el("small", null, " UTC"));
+          timeBox.appendChild(clock);
+          timeBox.appendChild(el("div", "local",
+            localFmt.format(new Date(spot.time)) + " local"));
+          timeBox.appendChild(el("div", "ago", relativeTime(spot.time, nowMs)));
+          li.appendChild(timeBox);
+
+          var body = el("div", "spot-body");
+          var head = el("div", "spot-head");
+          head.appendChild(el("span", "dxcall", spot.call));
+          head.appendChild(el("span", "entity",
+            spot.entity + " · #" + spot.rank));
+          head.appendChild(el("span", "rank-badge", "MW #" + spot.rank));
+          if (spot.freqKhz) {
+            var freq = el("span", "freq", (spot.freqKhz / 1000).toFixed(3));
+            freq.appendChild(el("small", null, " MHz"));
+            head.appendChild(freq);
+          }
+          if (spot.band) head.appendChild(el("span", "chip", spot.band));
+          var mode = modeLabel(spot);
+          if (mode === "DIG") mode = "Digital";
+          if (mode) head.appendChild(el("span", "chip", mode));
+          body.appendChild(head);
+
+          var sub = el("div", "spot-sub");
+          var to = entityCoords(spot);
+          if (from && to) {
+            var beam = beamHeading(from, to);
+            sub.appendChild(el("span", "beam",
+              "Beam " + beam.deg + "° " + beam.point));
+            sub.appendChild(el("span", "spotter-country",
+              "≈ " + beam.km.toLocaleString("en-GB") + " km from " +
+              baseCountry(reference.country)));
+          }
+          sub.appendChild(el("span", "by", "nearby spotters shown:"));
+          sub.appendChild(el("span", "spotter",
+            row.nearby.slice(0, 3).join(", ") +
+            (row.nearby.length > 3 ? " +" + (row.nearby.length - 3) : "")));
+          if (spot.spottersTotal > row.nearby.length) {
+            sub.appendChild(el("span", "comment",
+              "(" + spot.spottersTotal + " spotters in total)"));
+          }
+          body.appendChild(sub);
+          li.appendChild(body);
+          list.appendChild(li);
+        });
+        container.appendChild(list);
       }
 
       // ---- Propagation now (NOAA SWPC, queried from the visitor's browser) ----
@@ -1808,6 +2184,8 @@
           container.appendChild(list);
         }
 
+        renderRare(nowMs);
+
         // Expeditions, soonest-ending first; concluded ones marked
         var spotCountByCall = {};
         visible.forEach(function (s) {
@@ -1968,6 +2346,20 @@
       });
       document.getElementById("refresh").addEventListener("click", function () {
         fetchSpots(true);
+        if (rareOn) fetchRare(true);
+      });
+      document.getElementById("rare-toggle").addEventListener("click", function () {
+        rareOn = !rareOn;
+        render();
+        if (rareOn) fetchRare(true);
+      });
+      document.querySelectorAll("[data-rare-top]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          rareTop = Number(btn.dataset.rareTop);
+          rareFetchedAt = null;
+          render();
+          fetchRare(true);
+        });
       });
 
       document.getElementById("callsign-form").addEventListener("submit", function (event) {
@@ -2011,7 +2403,7 @@
           if (loaded) { render(); fetchSpots(false); }
         });
       }, 6 * 60 * 60 * 1000);
-      setInterval(function () { fetchSpots(false); }, 60000);
+      setInterval(function () { fetchSpots(false); if (rareOn) fetchRare(false); }, 60000);
       setInterval(fetchPropagation, 15 * 60 * 1000);
       window.addEventListener("resize", function () {
         drawGrayline(new Date());

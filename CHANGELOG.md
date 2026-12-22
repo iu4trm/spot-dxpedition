@@ -3,6 +3,8 @@
 
 ## 2026-12-22
 
+- New optional **Rare stations** switch (off by default): stations from the most wanted DXCC entities (Club Log Most Wanted ranking) with a selectable top 100 / top 150 threshold (default top 150, so entities like Uganda and Chad are included), filtered by the same spotter filters. Each station shows its Most Wanted rank, approximate beam heading (degrees and compass point) and distance from the visitor's reference. Data from the public RA3CO cluster API, fetched only when switched on, with a graceful message if unreachable; the source lists at most 6 spotters per station, so filtering uses those listed spotters, as stated on the page. Monitored DXpeditions are not repeated in the rare list.
+
 - Monitored expedition list moved to `expeditions.json` in this repository: the page loads it from GitHub in the visitor's browser, so new DXpeditions can be added by committing that file alone, without redeploying the site. The embedded list remains as a fallback if GitHub is unreachable or the JSON is invalid.
 - Launched the Spot DXpedition Facebook page and linked it from the site header, footer and What's new. A short reel will be prepared for each new DXpedition.
 
