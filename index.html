@@ -523,8 +523,9 @@
     <script>
       "use strict";
 
-      // Active DXpeditions baked into the page: callsign, DXCC entity, end date.
-      var EXPEDITIONS = [
+      // Fallback DXpedition list baked into the page: callsign, DXCC
+      // entity, end date, approximate coordinates.
+      var FALLBACK_EXPEDITIONS = [
         { callsign: "5R8IC", entity: "Madagascar", endDate: "2026-12-20", lat: -19, lon: 47 },
         { callsign: "5X7W", entity: "Uganda", endDate: "2026-12-29", lat: 0.3, lon: 32.6 },
         { callsign: "XU7O", entity: "Cambodia", endDate: "2026-12-31", lat: 12.5, lon: 105 },
@@ -544,6 +545,66 @@
         { callsign: "JD1BMH", entity: "Ogasawara", endDate: "2027-01-01", lat: 27.09, lon: 142.19 },
         { callsign: "HR5/F2JD", entity: "Honduras", endDate: "2027-03-15", lat: 15.5, lon: -86.8 }
       ];
+
+      // The monitored list lives in expeditions.json on GitHub so it can be
+      // updated without redeploying this page. The embedded list above is
+      // the fallback if GitHub is unreachable or the file is invalid.
+      var EXPEDITIONS_URL =
+        "https://raw.githubusercontent.com/iu4trm/spot-dxpedition/main/expeditions.json";
+      var EXPEDITIONS = FALLBACK_EXPEDITIONS.slice();
+
+      function validExpeditions(payload) {
+        var rows = Array.isArray(payload) ? payload
+          : payload && Array.isArray(payload.expeditions) ? payload.expeditions : null;
+        if (!rows || !rows.length || rows.length > 200) return null;
+        var seen = {}, clean = [];
+        for (var i = 0; i < rows.length; i++) {
+          var r = rows[i] || {};
+          var callsign = String(r.callsign || "").toUpperCase().trim();
+          var entity = String(r.entity || "").trim();
+          var endDate = String(r.endDate || r.until || "").trim();
+          var lat = Number(r.lat != null ? r.lat : r.latitude);
+          var lon = Number(r.lon != null ? r.lon : r.longitude);
+          if (!/^[A-Z0-9][A-Z0-9/]{2,14}$/.test(callsign) || seen[callsign]) return null;
+          if (!entity || entity.length > 80) return null;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || isNaN(Date.parse(endDate + "T12:00:00Z"))) return null;
+          if (!isFinite(lat) || lat < -90 || lat > 90) return null;
+          if (!isFinite(lon) || lon < -180 || lon > 180) return null;
+          seen[callsign] = true;
+          clean.push({ callsign: callsign, entity: entity, endDate: endDate, lat: lat, lon: lon });
+        }
+        return clean;
+      }
+
+      function loadExpeditions() {
+        // Hourly cache-busting bucket: fresh enough for list updates,
+        // without bypassing caches on every visit.
+        var bucket = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, "");
+        var options = { headers: { accept: "application/json" } };
+        var timer = null;
+        if (window.AbortController) {
+          var controller = new AbortController();
+          options.signal = controller.signal;
+          timer = setTimeout(function () { controller.abort(); }, 4000);
+        }
+        return fetch(EXPEDITIONS_URL + "?v=" + bucket, options)
+          .then(function (res) {
+            if (!res.ok) throw new Error("expeditions.json " + res.status);
+            return res.json();
+          })
+          .then(function (payload) {
+            var clean = validExpeditions(payload);
+            if (!clean) throw new Error("invalid expeditions.json");
+            EXPEDITIONS = clean;
+            return true;
+          })
+          .catch(function () { return false; })
+          .then(function (loaded) {
+            if (timer) clearTimeout(timer);
+            return loaded;
+          });
+      }
+
 
       // Callsign prefix table: [prefixes, country, CQ zone, standard UTC offset, continent].
       // Prefix tokens may be ranges ("DA-DR"). Longest matching prefix wins, so
@@ -1937,8 +1998,19 @@
       });
 
       render();
-      fetchSpots(false);
+      // Load the external expedition list first (4s timeout, embedded
+      // fallback on any failure), then fetch spots for that list.
+      loadExpeditions().then(function () {
+        render();
+        fetchSpots(false);
+      });
       fetchPropagation();
+      // Pick up list updates on long-open pages without a redeploy.
+      setInterval(function () {
+        loadExpeditions().then(function (loaded) {
+          if (loaded) { render(); fetchSpots(false); }
+        });
+      }, 6 * 60 * 60 * 1000);
       setInterval(function () { fetchSpots(false); }, 60000);
       setInterval(fetchPropagation, 15 * 60 * 1000);
       window.addEventListener("resize", function () {
@@ -1947,6 +2019,7 @@
       // Keep "min ago" labels fresh between fetches.
       setInterval(function () { if (!loading) render(); }, 30000);
     </script>
-    <script data-goatcounter="https://spotdxpedition.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+    <!-- Optional privacy-friendly visit statistics are only added
+         to the live Netlify copy, not to this repository copy. -->
   </body>
 </html>

@@ -1,6 +1,6 @@
 # Spot DXpedition
 
-A free, single-file web page that helps amateur radio operators see whether propagation to an active DXpedition is open from their own QTH.
+A free web page that helps amateur radio operators see whether propagation to an active DXpedition is open from their own QTH.
 
 **Live page:** https://spot-dxpedition.netlify.app/
 
@@ -21,9 +21,21 @@ A DX cluster spot tells you a DXpedition is on the air, but not whether you can 
 
 ## Running it
 
-Everything is in one file: open `index.html` in a browser, or drop it on any static host. Spots and propagation indices are fetched client-side from HamQTH and NOAA, so hosting costs nothing regardless of visitor count.
+Open `index.html` in a browser, or drop it on any static host. Spots and propagation indices are fetched client-side from HamQTH and NOAA, so hosting costs nothing regardless of visitor count.
 
-The list of tracked DXpeditions (callsign, entity, end date, approximate coordinates) is embedded in `index.html`; expired expeditions are marked finished and excluded automatically. Update the list as new expeditions start.
+## Updating the expedition list (no redeploy)
+
+The monitored DXpeditions live in [`expeditions.json`](expeditions.json) in this repository. The live page loads that file from GitHub
+(`https://raw.githubusercontent.com/iu4trm/spot-dxpedition/main/expeditions.json`)
+in the visitor's browser, so adding or removing an expedition only means
+editing and committing `expeditions.json` here — the site itself does not
+need to be redeployed.
+
+Each entry needs `callsign`, `entity`, `endDate` (`YYYY-MM-DD`), and
+approximate `lat`/`lon` for the grayline map. Expired expeditions are marked
+finished and excluded from spot requests automatically. If GitHub is
+unreachable or the JSON is invalid, the page falls back to a copy of the list
+embedded in `index.html`.
 
 ## License
 

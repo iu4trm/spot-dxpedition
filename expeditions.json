@@ -1,0 +1,131 @@
+{
+  "updated": "2026-12-22",
+  "expeditions": [
+    {
+      "callsign": "5R8IC",
+      "entity": "Madagascar",
+      "endDate": "2026-12-20",
+      "lat": -19,
+      "lon": 47
+    },
+    {
+      "callsign": "5X7W",
+      "entity": "Uganda",
+      "endDate": "2026-12-29",
+      "lat": 0.3,
+      "lon": 32.6
+    },
+    {
+      "callsign": "XU7O",
+      "entity": "Cambodia",
+      "endDate": "2026-12-31",
+      "lat": 12.5,
+      "lon": 105
+    },
+    {
+      "callsign": "VP8TAB",
+      "entity": "Falkland Islands",
+      "endDate": "2027-01-06",
+      "lat": -51.7,
+      "lon": -58.8
+    },
+    {
+      "callsign": "VP8TAA",
+      "entity": "Falkland Islands",
+      "endDate": "2026-12-31",
+      "lat": -51.7,
+      "lon": -58.8
+    },
+    {
+      "callsign": "VP8THW",
+      "entity": "Falkland Islands",
+      "endDate": "2027-01-02",
+      "lat": -51.7,
+      "lon": -58.8
+    },
+    {
+      "callsign": "VP8DPD",
+      "entity": "Falkland Islands",
+      "endDate": "2027-01-20",
+      "lat": -51.7,
+      "lon": -58.8
+    },
+    {
+      "callsign": "C93PA",
+      "entity": "Mozambique",
+      "endDate": "2027-01-31",
+      "lat": -19.8,
+      "lon": 34.9
+    },
+    {
+      "callsign": "9L1BXU",
+      "entity": "Sierra Leone",
+      "endDate": "2026-12-22",
+      "lat": 8.5,
+      "lon": -11.8
+    },
+    {
+      "callsign": "ZD7LC",
+      "entity": "Saint Helena",
+      "endDate": "2027-01-01",
+      "lat": -16,
+      "lon": -5.7
+    },
+    {
+      "callsign": "A33AA",
+      "entity": "Tonga",
+      "endDate": "2027-01-05",
+      "lat": -21.1,
+      "lon": -175.2
+    },
+    {
+      "callsign": "6W1RD",
+      "entity": "Senegal",
+      "endDate": "2027-01-15",
+      "lat": 14.4,
+      "lon": -14.5
+    },
+    {
+      "callsign": "ZS7ANF",
+      "entity": "Antarctica",
+      "endDate": "2027-02-20",
+      "lat": -75,
+      "lon": 0
+    },
+    {
+      "callsign": "FT4YM",
+      "entity": "Antarctica",
+      "endDate": "2027-02-20",
+      "lat": -75,
+      "lon": 0
+    },
+    {
+      "callsign": "RI1ANI",
+      "entity": "Antarctica",
+      "endDate": "2027-01-05",
+      "lat": -75,
+      "lon": 0
+    },
+    {
+      "callsign": "5H1RK",
+      "entity": "Tanzania (Zanzibar)",
+      "endDate": "2027-01-06",
+      "lat": -6.16,
+      "lon": 39.19
+    },
+    {
+      "callsign": "JD1BMH",
+      "entity": "Ogasawara",
+      "endDate": "2027-01-01",
+      "lat": 27.09,
+      "lon": 142.19
+    },
+    {
+      "callsign": "HR5/F2JD",
+      "entity": "Honduras",
+      "endDate": "2027-03-15",
+      "lat": 15.5,
+      "lon": -86.8
+    }
+  ]
+}

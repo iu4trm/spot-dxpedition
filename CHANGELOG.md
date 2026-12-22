@@ -3,6 +3,7 @@
 
 ## 2026-12-22
 
+- Monitored expedition list moved to `expeditions.json` in this repository: the page loads it from GitHub in the visitor's browser, so new DXpeditions can be added by committing that file alone, without redeploying the site. The embedded list remains as a fallback if GitHub is unreachable or the JSON is invalid.
 - Launched the Spot DXpedition Facebook page and linked it from the site header, footer and What's new. A short reel will be prepared for each new DXpedition.
 
 All notable changes to Spot DXpedition, newest first.
