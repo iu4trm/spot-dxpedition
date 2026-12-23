@@ -8,7 +8,14 @@
       name="description"
       content="DXpedition spots filtered by how close the spotter is to you: same country, same CQ zone, same time zone or same continent. If a ham near you worked the expedition, propagation from your area is open."
     />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="icons/icon-192.png" type="image/png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0b1017" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Spot DXpedition" />
     <title>DXpedition Spots</title>
     <style>
       :root {
@@ -424,6 +431,12 @@
         .spot-time { width: 64px; }
         .spots li { padding: 12px 13px; gap: 11px; }
       }
+          .install-app { display: none; margin-top: 10px; padding: 8px 16px; border-radius: 999px;
+        border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+        font-weight: 700; }
+      .install-app.visible { display: inline-block; }
+      .install-hint { display: none; margin-top: 8px; color: var(--dim); font-size: .9rem; }
+      .install-hint.visible { display: block; }
     </style>
   </head>
   <body>
@@ -440,7 +453,11 @@
           <p class="byline">by <strong>Massimiliano Losini</strong>, <span class="call">IU4TRM</span> ·
             <a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Follow Spot DXpedition on Facebook</a></p>
         </div>
-        <button type="button" class="refresh" id="refresh">Refresh</button>
+        <div>
+          <button type="button" class="refresh" id="refresh">Refresh</button>
+          <br /><button type="button" class="install-app" id="install-app">Install app</button>
+          <p class="install-hint" id="install-hint">On iPhone/iPad: tap Share, then “Add to Home Screen”.</p>
+        </div>
       </header>
 
       <form class="callsign-box" id="callsign-form">
@@ -546,6 +563,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot DXpedition is now an installable app: tap <strong>Install app</strong> at the top (Android/Chrome) to add it to your home screen and open it full screen, like a native app. On iPhone/iPad use Share → Add to Home Screen. Spot data is never cached, so you always see live spots.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot lists are now ordered newest first, in both the DXpedition section and Rare stations (the Most Wanted rank stays on each rare-station row), so the freshest spots are at the top without scrolling.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Expedition list now updates itself daily from the NG3K DX calendar: expeditions appear on their start date and disappear when they end.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span>Time fixes: daylight saving now applied to time-zone offsets, spot local times shown at your reference, and rare stations in your own area no longer show a meaningless beam.</span></li>
@@ -2482,5 +2500,34 @@
     </script>
     <!-- Optional privacy-friendly visit statistics are only added
          to the live Netlify copy, not to this repository copy. -->
+    <script>
+      // PWA: register service worker (static shell only, spot data never cached)
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+      }
+      // Install button: visible only when the browser offers installation,
+      // hidden when already installed / running standalone.
+      (() => {
+        const btn = document.getElementById("install-app");
+        const hint = document.getElementById("install-hint");
+        const standalone = window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true;
+        if (standalone) return;
+        let deferred = null;
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault(); deferred = e; btn.classList.add("visible");
+        });
+        btn.addEventListener("click", async () => {
+          if (!deferred) return;
+          deferred.prompt();
+          await deferred.userChoice.catch(() => {});
+          deferred = null; btn.classList.remove("visible");
+        });
+        window.addEventListener("appinstalled", () => btn.classList.remove("visible"));
+        // iOS Safari has no install prompt: show the short Share hint instead.
+        const ua = navigator.userAgent;
+        if (/iPhone|iPad|iPod/.test(ua) && !/CriOS|FxiOS/.test(ua)) hint.classList.add("visible");
+      })();
+    </script>
   </body>
 </html>

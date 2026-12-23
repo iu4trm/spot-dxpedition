@@ -3,6 +3,8 @@
 
 ## 2026-12-23
 
+- Spot DXpedition is now an installable PWA: `manifest.webmanifest`, icons (192/512 + maskable, apple-touch-icon) and a lightweight service worker (`sw.js`) that caches only the static shell with a network-first strategy. Spot data, APIs and `expeditions.json` are never cached, so spots are always live and page updates arrive immediately. A discreet **Install app** button appears in the header only when the browser offers installation (hidden when already installed/standalone); on iPhone/iPad a short hint says Share → Add to Home Screen. Existing home-screen shortcuts keep working.
+
 - Spot lists are now ordered by spot time, newest first, in both the DXpedition section and Rare stations (previously Rare stations were ordered by Most Wanted rank, which meant scrolling past old spots to find fresh ones). The Most Wanted rank, beam heading and distance remain on each rare-station row; Top 100/150 threshold and spotter filters unchanged.
 
 - Expedition list is now fully automatic: a daily GitHub Actions workflow runs `scripts/update_expeditions.py`, which rebuilds `expeditions.json` from the NG3K announced DX operations calendar plus a small curated `expeditions-overrides.json` (operations NG3K does not list, e.g. Antarctic seasons). Only expeditions active today (UTC) are listed: each one enters on its start date and leaves after its end date, with no manual editing and no site redeploy. The previous hand-picked list missed active operations (e.g. EA8/M9WHU Canary Islands, HF0PAS South Shetland) and kept finished/future ones; the list regenerated for 23 Dec 2026 has 17 active expeditions. Callsign-TBA operations are skipped; if the source fails or the result looks suspicious, the previous list is kept.

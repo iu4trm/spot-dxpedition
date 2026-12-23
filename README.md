@@ -20,6 +20,19 @@ A DX cluster spot tells you a DXpedition is on the air, but not whether you can 
 - **Grayline map**: real-time day/night terminator computed in the browser, your reference location, approximate DXpedition locations, sunrise/sunset UTC.
 - No account, no tracking: your callsign stays in the page and is never transmitted.
 
+## Install as an app (PWA)
+
+Spot DXpedition is an installable progressive web app: same page, own icon,
+full screen without the browser bar, no app store and no cost.
+
+- **Android / Chrome:** open the live page and tap **Install app** at the top
+  (or the browser menu → Install app / Add to Home screen).
+- **iPhone / iPad (Safari):** tap Share → **Add to Home Screen**.
+
+The service worker caches only the static shell (page, manifest, icons);
+spot data and the expedition list are always fetched live, never cached, so
+you never see stale spots. An old home-screen shortcut keeps working too.
+
 ## Running it
 
 Open `index.html` in a browser, or drop it on any static host. Spots and propagation indices are fetched client-side from HamQTH and NOAA (rare-station spots, only if enabled, from the RA3CO cluster API), so hosting costs nothing regardless of visitor count.
