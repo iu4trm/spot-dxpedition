@@ -1,0 +1,95 @@
+{
+  "comment": "Curated operations that the NG3K calendar does not list (long Antarctic seasons, some holiday operations). Add an entry once with its start/end dates: scripts/update_expeditions.py puts it in expeditions.json automatically on the start date and removes it after the end date. Overrides win over NG3K rows with the same callsign. Dates checked 2026-12-23 against DX-World / 425 DX News / DXZone calendars.",
+  "expeditions": [
+    {
+      "callsign": "HF0PAS",
+      "endDate": "2027-02-28",
+      "entity": "South Shetland Islands",
+      "lat": -62.2,
+      "lon": -58.9,
+      "note": "Arctowski Station, King George Island (AN-010); until end of February 2027 (425 DX News).",
+      "startDate": "2026-07-18"
+    },
+    {
+      "callsign": "ZS7ANF",
+      "endDate": "2027-02-20",
+      "entity": "Antarctica",
+      "lat": -75,
+      "lon": 0,
+      "note": "Oleg, ZS1ANF, operating as ZS7ANF from Wolf's Fang / Whichaway Camp; season until 20 Feb 2027.",
+      "startDate": "2026-10-31"
+    },
+    {
+      "callsign": "FT4YM",
+      "endDate": "2027-01-31",
+      "entity": "Antarctica",
+      "lat": -75,
+      "lon": 0,
+      "note": "Concordia Station, mid-November 2026 to late January 2027 (end date approximate).",
+      "startDate": "2026-11-20"
+    },
+    {
+      "callsign": "HR5/F2JD",
+      "endDate": "2027-03-15",
+      "entity": "Honduras",
+      "lat": 15.5,
+      "lon": -86.8,
+      "note": "F2JD from Copan, Honduras, until 15 Mar 2027.",
+      "startDate": "2026-11-23"
+    },
+    {
+      "callsign": "C93PA",
+      "entity": "Mozambique",
+      "startDate": "2026-11-28",
+      "endDate": "2027-01-31",
+      "lat": -19.8,
+      "lon": 34.9,
+      "note": "PA5X from Beira; override only for accurate grayline coordinates (NG3K lists it too)."
+    },
+    {
+      "callsign": "RI1ANI",
+      "endDate": "2027-01-05",
+      "entity": "Antarctica",
+      "lat": -75,
+      "lon": 0,
+      "note": "Vostok / Dome B traverse, until 5 Jan 2027.",
+      "startDate": "2026-11-28"
+    },
+    {
+      "callsign": "A33AA",
+      "endDate": "2027-01-05",
+      "entity": "Tonga",
+      "lat": -21.1,
+      "lon": -175.2,
+      "note": "Rebel DX Group, Tongatapu (OC-049), 12 Dec 2026 to 5 Jan 2027.",
+      "startDate": "2026-12-12"
+    },
+    {
+      "callsign": "JD1BMH",
+      "endDate": "2027-01-01",
+      "entity": "Ogasawara",
+      "lat": 27.09,
+      "lon": 142.19,
+      "note": "JG7PSJ from Chichijima (AS-031), 23 Dec 2026 to 1 Jan 2027, CW/SSB/RTTY.",
+      "startDate": "2026-12-23"
+    },
+    {
+      "callsign": "V51WH",
+      "endDate": "2027-04-23",
+      "entity": "Namibia",
+      "lat": -22.56,
+      "lon": 17.07,
+      "note": "DK2WH near Omaruru, early January (announced as 1 Jan) to 23 Apr 2027.",
+      "startDate": "2027-01-01"
+    },
+    {
+      "callsign": "6W1RD",
+      "endDate": "2027-01-15",
+      "entity": "Senegal",
+      "lat": 14.4,
+      "lon": -14.5,
+      "note": "F4GJE near Dakar, 4 to 15 Jan 2027, after his C5H Gambia operation.",
+      "startDate": "2027-01-04"
+    }
+  ]
+}

@@ -546,6 +546,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-23">23 Dec 2026</time><span>Expedition list now updates itself daily from the NG3K DX calendar: expeditions appear on their start date and disappear when they end.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span>Time fixes: daylight saving now applied to time-zone offsets, spot local times shown at your reference, and rare stations in your own area no longer show a meaningless beam.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span>New optional <strong>Rare stations</strong> switch (off by default): stations from the most wanted DXCC entities (Club Log ranking, top 100 or top 150), with Most Wanted rank, beam heading and distance from your reference.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span><a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a> launched, with a reel for each new DXpedition.</span></li>
@@ -577,23 +578,22 @@
       // Fallback DXpedition list baked into the page: callsign, DXCC
       // entity, end date, approximate coordinates.
       var FALLBACK_EXPEDITIONS = [
-        { callsign: "5R8IC", entity: "Madagascar", endDate: "2026-12-20", lat: -19, lon: 47 },
-        { callsign: "5X7W", entity: "Uganda", endDate: "2026-12-29", lat: 0.3, lon: 32.6 },
-        { callsign: "XU7O", entity: "Cambodia", endDate: "2026-12-31", lat: 12.5, lon: 105 },
-        { callsign: "VP8TAB", entity: "Falkland Islands", endDate: "2027-01-06", lat: -51.7, lon: -58.8 },
+        { callsign: "5X7W", entity: "Uganda", endDate: "2026-12-29", lat: 0.35, lon: 32.58 },
         { callsign: "VP8TAA", entity: "Falkland Islands", endDate: "2026-12-31", lat: -51.7, lon: -58.8 },
+        { callsign: "XU7O", entity: "Cambodia", endDate: "2026-12-31", lat: 11.55, lon: 104.92 },
+        { callsign: "JD1BMH", entity: "Ogasawara", endDate: "2027-01-01", lat: 27.09, lon: 142.19 },
+        { callsign: "ZD7LC", entity: "Saint Helena", endDate: "2027-01-01", lat: -15.96, lon: -5.7 },
         { callsign: "VP8THW", entity: "Falkland Islands", endDate: "2027-01-02", lat: -51.7, lon: -58.8 },
-        { callsign: "VP8DPD", entity: "Falkland Islands", endDate: "2027-01-20", lat: -51.7, lon: -58.8 },
-        { callsign: "C93PA", entity: "Mozambique", endDate: "2027-01-31", lat: -19.8, lon: 34.9 },
-        { callsign: "9L1BXU", entity: "Sierra Leone", endDate: "2026-12-22", lat: 8.5, lon: -11.8 },
-        { callsign: "ZD7LC", entity: "Saint Helena", endDate: "2027-01-01", lat: -16, lon: -5.7 },
+        { callsign: "EA8/M9WHU", entity: "Canary Islands", endDate: "2027-01-03", lat: 28.3, lon: -16.5 },
         { callsign: "A33AA", entity: "Tonga", endDate: "2027-01-05", lat: -21.1, lon: -175.2 },
-        { callsign: "6W1RD", entity: "Senegal", endDate: "2027-01-15", lat: 14.4, lon: -14.5 },
-        { callsign: "ZS7ANF", entity: "Antarctica", endDate: "2027-02-20", lat: -75, lon: 0 },
-        { callsign: "FT4YM", entity: "Antarctica", endDate: "2027-02-20", lat: -75, lon: 0 },
         { callsign: "RI1ANI", entity: "Antarctica", endDate: "2027-01-05", lat: -75, lon: 0 },
         { callsign: "5H1RK", entity: "Tanzania (Zanzibar)", endDate: "2027-01-06", lat: -6.16, lon: 39.19 },
-        { callsign: "JD1BMH", entity: "Ogasawara", endDate: "2027-01-01", lat: 27.09, lon: 142.19 },
+        { callsign: "VP8TAB", entity: "Falkland Islands", endDate: "2027-01-06", lat: -51.7, lon: -58.8 },
+        { callsign: "VP8DPD", entity: "Falkland Islands", endDate: "2027-01-20", lat: -51.7, lon: -58.8 },
+        { callsign: "C93PA", entity: "Mozambique", endDate: "2027-01-31", lat: -19.8, lon: 34.9 },
+        { callsign: "FT4YM", entity: "Antarctica", endDate: "2027-01-31", lat: -75, lon: 0 },
+        { callsign: "ZS7ANF", entity: "Antarctica", endDate: "2027-02-20", lat: -75, lon: 0 },
+        { callsign: "HF0PAS", entity: "South Shetland Islands", endDate: "2027-02-28", lat: -62.2, lon: -58.9 },
         { callsign: "HR5/F2JD", entity: "Honduras", endDate: "2027-03-15", lat: 15.5, lon: -86.8 }
       ];
 

@@ -24,17 +24,32 @@ A DX cluster spot tells you a DXpedition is on the air, but not whether you can 
 
 Open `index.html` in a browser, or drop it on any static host. Spots and propagation indices are fetched client-side from HamQTH and NOAA (rare-station spots, only if enabled, from the RA3CO cluster API), so hosting costs nothing regardless of visitor count.
 
-## Updating the expedition list (no redeploy)
+## Updating the expedition list (automatic, no redeploy)
 
-The monitored DXpeditions live in [`expeditions.json`](expeditions.json) in this repository. The live page loads that file from GitHub
+The monitored DXpeditions live in [`expeditions.json`](expeditions.json) in
+this repository. The live page loads that file from GitHub
 (`https://raw.githubusercontent.com/iu4trm/spot-dxpedition/main/expeditions.json`)
-in the visitor's browser, so adding or removing an expedition only means
-editing and committing `expeditions.json` here — the site itself does not
-need to be redeployed.
+in the visitor's browser, so the list updates without redeploying the site.
 
-Each entry needs `callsign`, `entity`, `endDate` (`YYYY-MM-DD`), and
-approximate `lat`/`lon` for the grayline map. Expired expeditions are marked
-finished and excluded from spot requests automatically. If GitHub is
+Nobody edits that list by hand. A GitHub Actions workflow
+([`.github/workflows/update-expeditions.yml`](.github/workflows/update-expeditions.yml))
+runs [`scripts/update_expeditions.py`](scripts/update_expeditions.py) every
+day at 00:20 UTC. The script downloads the public
+[NG3K announced DX operations calendar](https://www.ng3k.com/Misc/adxo.html),
+merges [`expeditions-overrides.json`](expeditions-overrides.json), and writes
+only the expeditions **active today** (UTC): an expedition enters the list on
+its start date and leaves it after its end date. The workflow commits only
+when the list actually changes. If the calendar is unreachable or the result
+looks wrong, the script fails and the previous list stays untouched.
+
+The only manual step left: operations NG3K does not list (for example long
+Antarctic seasons) go into `expeditions-overrides.json` once, with
+`callsign`, `entity`, `startDate`, `endDate` and approximate `lat`/`lon`.
+Entering and leaving the public list is still automatic, by date. Operations
+whose callsign is still TBA are skipped until a real callsign is announced.
+
+Each entry in `expeditions.json` has `callsign`, `entity`, `endDate`
+(`YYYY-MM-DD`) and approximate `lat`/`lon` for the grayline map. If GitHub is
 unreachable or the JSON is invalid, the page falls back to a copy of the list
 embedded in `index.html`.
 

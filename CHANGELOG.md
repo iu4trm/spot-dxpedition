@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 2026-12-23
+
+- Expedition list is now fully automatic: a daily GitHub Actions workflow runs `scripts/update_expeditions.py`, which rebuilds `expeditions.json` from the NG3K announced DX operations calendar plus a small curated `expeditions-overrides.json` (operations NG3K does not list, e.g. Antarctic seasons). Only expeditions active today (UTC) are listed: each one enters on its start date and leaves after its end date, with no manual editing and no site redeploy. The previous hand-picked list missed active operations (e.g. EA8/M9WHU Canary Islands, HF0PAS South Shetland) and kept finished/future ones; the list regenerated for 23 Dec 2026 has 17 active expeditions. Callsign-TBA operations are skipped; if the source fails or the result looks suspicious, the previous list is kept.
+
 ## 2026-12-22
 
 - Time fixes: daylight saving is now applied to prefix-table UTC offsets (Europe, North America, New Zealand, south-east Australia and Chile rules; other countries keep standard offset), so the Same time zone filter and labels use the offset in force today. Spot local times are shown at the visitor reference instead of the browser time zone. Rare stations within 50 km of the reference show "Same area" without a meaningless beam heading.
