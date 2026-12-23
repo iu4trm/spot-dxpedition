@@ -508,8 +508,8 @@
       <section id="rare-section" aria-label="Rare stations" hidden>
         <h2>Rare stations · Most Wanted <span id="rare-top-label">top 150</span></h2>
         <p class="onair-note">Stations in rare DXCC entities spotted in the last 6 hours,
-          filtered with the same spotter filter above and ranked by Club Log Most Wanted
-          position. Beam heading and distance are approximate, from your reference point
+          filtered with the same spotter filter above, newest spot first; the Club Log
+          Most Wanted rank is shown on each row. Beam heading and distance are approximate, from your reference point
           to the entity. The source lists at most 6 spotters per station, so the filter
           uses those listed spotters: a station can be missing even if someone nearer
           heard it. Monitored DXpeditions are not repeated here.</p>
@@ -546,6 +546,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot lists are now ordered newest first, in both the DXpedition section and Rare stations (the Most Wanted rank stays on each rare-station row), so the freshest spots are at the top without scrolling.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Expedition list now updates itself daily from the NG3K DX calendar: expeditions appear on their start date and disappear when they end.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span>Time fixes: daylight saving now applied to time-zone offsets, spot local times shown at your reference, and rare stations in your own area no longer show a meaningless beam.</span></li>
           <li><time datetime="2026-12-22">22 Dec 2026</time><span>New optional <strong>Rare stations</strong> switch (off by default): stations from the most wanted DXCC entities (Club Log ranking, top 100 or top 150), with Most Wanted rank, beam heading and distance from your reference.</span></li>
@@ -1283,7 +1284,10 @@
         return spot.info.continent === reference.continent;
       }
       function visibleSpots() {
-        return allSpots.filter(function (s) { return matches(s, selector); });
+        // DXpedition spots: newest first, whatever the filter.
+        return allSpots
+          .filter(function (s) { return matches(s, selector); })
+          .sort(function (a, b) { return a.time < b.time ? 1 : a.time > b.time ? -1 : 0; });
       }
       function countFor(which) {
         return allSpots.filter(function (s) { return matches(s, which); }).length;
@@ -1554,8 +1558,9 @@
                 spottersTotal: Number(raw.spotters_total) || 0
               });
             });
+            // Newest spot first; Most Wanted rank stays on each row.
             spots.sort(function (a, b) {
-              return a.rank - b.rank || (a.time < b.time ? 1 : -1);
+              return a.time < b.time ? 1 : a.time > b.time ? -1 : a.rank - b.rank;
             });
             rareSpots = spots;
             rareFetchedAt = new Date().toISOString();
