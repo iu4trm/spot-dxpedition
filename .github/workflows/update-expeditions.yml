@@ -1,0 +1,56 @@
+name: Update expedition list
+
+# The public expedition list updates itself: every day this workflow runs
+# scripts/update_expeditions.py, which rebuilds expeditions.json from the
+# NG3K calendar plus expeditions-overrides.json, keeping only expeditions
+# active today (UTC). It commits only when the list actually changes.
+# No site redeploy is involved: the page reads expeditions.json from GitHub.
+
+on:
+  schedule:
+    # Daily at 00:20 UTC, just after midnight so expeditions starting
+    # today enter the list and finished ones leave it.
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+  push:
+    # Re-run when the updater or the curated overrides change.
+    # Deliberately NOT on expeditions.json, to avoid commit loops.
+    paths:
+      - "scripts/update_expeditions.py"
+      - "expeditions-overrides.json"
+      - ".github/workflows/update-expeditions.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-expeditions
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Run tests
+        run: python3 -m unittest discover -s tests
+
+      - name: Rebuild expeditions.json (active today only)
+        run: python3 scripts/update_expeditions.py
+
+      - name: Commit only if the list changed
+        run: |
+          if git diff --quiet -- expeditions.json; then
+            echo "Expedition list unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add expeditions.json
+          git commit -m "Update active DXpeditions list ($(date -u +%F))"
+          git push
