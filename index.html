@@ -420,6 +420,16 @@
       }
       footer p { margin: 3px 0; }
       footer a { color: inherit; }
+      .kofi-button {
+        display: inline-flex; align-items: center; gap: 8px;
+        margin-top: 12px; padding: 8px 18px; border-radius: 999px;
+        border: 1px solid var(--accent); color: var(--accent-strong);
+        font-weight: 700; text-decoration: none;
+      }
+      .kofi-button:hover, .kofi-button:focus-visible {
+        background: var(--accent); color: var(--on-accent); text-decoration: none;
+      }
+      .kofi-button svg { width: 18px; height: 18px; flex-shrink: 0; }
 
       @media (max-width: 480px) {
         header { display: block; }
@@ -491,7 +501,7 @@
       </div>
 
       <p class="status" role="status" id="status">
-        <span class="dot" id="status-dot"></span><span id="status-text">Loading spots from the HamQTH cluster…</span>
+        <span class="dot" id="status-dot"></span><span id="status-text">Loading spots from HamQTH and DX Summit…</span>
       </p>
 
       <div class="rare-bar">
@@ -563,6 +573,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-24">24 Dec 2026</time><span>Two spot sources instead of one: spots now come from <strong>HamQTH</strong> and <strong>DX Summit</strong> together, duplicates merged. If HamQTH is unreachable the page keeps working on the latest DX Summit spots and says so, instead of going blank.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot DXpedition is now an installable app: tap <strong>Install app</strong> at the top (Android/Chrome) to add it to your home screen and open it full screen, like a native app. On iPhone/iPad use Share → Add to Home Screen. Spot data is never cached, so you always see live spots.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot lists are now ordered newest first, in both the DXpedition section and Rare stations (the Most Wanted rank stays on each rare-station row), so the freshest spots are at the top without scrolling.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Expedition list now updates itself daily from the NG3K DX calendar: expeditions appear on their start date and disappear when they end.</span></li>
@@ -581,13 +592,16 @@
 
       <footer>
         <p>Times in <strong>UTC</strong>, with the local time at your reference underneath (daylight saving applied where in force). Spot data from the public
-          <a href="https://www.hamqth.com" target="_blank" rel="noopener">HamQTH</a> cluster,
-          refreshed every minute. Rare-station spots and Club Log Most Wanted ranks via the
+          <a href="https://www.hamqth.com" target="_blank" rel="noopener">HamQTH</a> cluster and
+          <a href="https://www.dxsummit.fi" target="_blank" rel="noopener">DX Summit</a>,
+          merged and refreshed every minute; if HamQTH is unreachable, the latest
+          DX Summit spots alone are shown and labelled as reduced data. Rare-station spots and Club Log Most Wanted ranks via the
           public <a href="https://www.ra3co.com/dx/api/" target="_blank" rel="noopener">RA3CO cluster API</a>,
           loaded only if you switch Rare stations on.</p>
         <p>A free page, home-made by <strong>Massimiliano Losini, IU4TRM</strong> ·
           <a href="mailto:iu4trm@gmail.com">iu4trm@gmail.com</a> ·
           <a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a>. 73!</p>
+        <p><a class="kofi-button" href="https://ko-fi.com/iu4trm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7 3c0 1.2-1 1.6-1 2.8M11 3c0 1.2-1 1.6-1 2.8"/></svg>Buy me a coffee</a></p>
       </footer>
     </main>
 
@@ -1147,9 +1161,10 @@
       var allSpots = [];
       var fetchedAt = null;
       var fetchError = null;
+      var spotSources = null; // { hamqth: bool, dxsummit: bool } for the last good fetch
       var loading = true;
       var lastFetchStarted = 0;
-      var MIN_INTERVAL_MS = 15000; // never query HamQTH more often than this
+      var MIN_INTERVAL_MS = 15000; // never query the spot sources more often than this
       var rareOn = false; // optional Rare stations, off by default
       var rareTop = 150; // Most Wanted threshold: 100 or 150
       var rareSpots = [];
@@ -2165,13 +2180,17 @@
         var statusText = document.getElementById("status-text");
         if (loading && !fetchedAt) {
           dot.className = "dot";
-          statusText.textContent = "Loading spots from the HamQTH cluster…";
+          statusText.textContent = "Loading spots from HamQTH and DX Summit…";
         } else if (fetchError && !fetchedAt) {
           dot.className = "dot off";
-          statusText.textContent = "The HamQTH cluster is unreachable right now.";
+          statusText.textContent = "HamQTH and DX Summit are both unreachable right now.";
         } else {
-          dot.className = fetchError ? "dot off" : "dot";
+          var reduced = spotSources && !spotSources.hamqth && spotSources.dxsummit;
+          dot.className = fetchError || reduced ? "dot off" : "dot";
           statusText.textContent =
+            (reduced
+              ? "HamQTH unreachable — reduced data: latest DX Summit spots only · "
+              : "") +
             "Updated at " + utcSecFmt.format(new Date(fetchedAt)) +
             " UTC · refreshes every minute" +
             (fetchError ? " · last attempt failed, retrying automatically" : "");
@@ -2207,7 +2226,7 @@
           container.appendChild(loadingBox);
         } else if (fetchError && !fetchedAt) {
           var errBox = el("div", "empty");
-          errBox.appendChild(el("p", null, "Cannot reach the HamQTH cluster right now."));
+          errBox.appendChild(el("p", null, "Cannot reach HamQTH or DX Summit right now."));
           errBox.appendChild(el("p", "sub",
             "Check your connection and try again: spots also reload on their own every minute."));
           var retry = el("button", null, "Try again");
@@ -2222,6 +2241,11 @@
             : selector === "timezone" ? "spotters in the " + utcLabel(currentUtc(reference)) + " time zone"
             : "spotters in " + CONTINENT_NAMES[reference.continent];
           emptyBox.appendChild(el("p", null, "No spots in the last 6 hours from " + who + "."));
+          if (spotSources && !spotSources.hamqth && spotSources.dxsummit) {
+            emptyBox.appendChild(el("p", "sub",
+              "HamQTH is unreachable, so this is based only on the latest DX Summit spots: " +
+              "the list is shorter than usual and a quiet result may just mean missing data."));
+          }
           emptyBox.appendChild(el("p", "sub",
             activeExpeditions().length === 0
               ? "There are no active expeditions to monitor right now."
@@ -2263,6 +2287,9 @@
             if (sameCountry) sub.appendChild(el("span", "home-badge", "SAME COUNTRY"));
             else if (spot.info) sub.appendChild(el("span", "spotter-country", spot.info.country));
             if (spot.comment) sub.appendChild(el("span", "comment", spot.comment));
+            if (spot.sources && spot.sources.length === 1 && spot.sources[0] === "DX Summit") {
+              sub.appendChild(el("span", "spotter-country", "via DX Summit"));
+            }
             body.appendChild(sub);
 
             li.appendChild(body);
@@ -2328,6 +2355,178 @@
         }
       }
 
+
+      // ---- Spot sources: HamQTH (primary) + DX Summit (second source) ----
+      // HamQTH is queried per expedition callsign and covers the last
+      // 6 hours. DX Summit returns only the latest ~50 spots worldwide
+      // (about the last hour), so it confirms and fills gaps, and keeps
+      // the page alive — labelled as reduced data — if HamQTH is down.
+      // Equivalent spots from the two sources are merged, keeping the
+      // richer HamQTH record.
+
+      // Match a spotted callsign against the monitored expeditions: full
+      // callsign first, so a portable expedition like HR5/F2JD is kept
+      // whole; only then the longest slash-separated part, so e.g.
+      // A33AA/P still matches A33AA, while a bare F2JD (the operator's
+      // home call) never matches HR5/F2JD. Returns "" when no match.
+      function matchExpeditionCall(rawCall, entityByCall) {
+        var call = displayCall(rawCall).split(/\s+/)[0] || "";
+        var parts = call.split("/").filter(Boolean);
+        if (entityByCall[call]) return call;
+        for (var n = parts.length - 1; n >= 2; n--) {
+          var head = parts.slice(0, n).join("/");
+          var tail = parts.slice(parts.length - n).join("/");
+          if (entityByCall[head]) return head;
+          if (entityByCall[tail]) return tail;
+        }
+        var longest = parts.slice().sort(function (a, b) {
+          return b.length - a.length;
+        })[0] || "";
+        return entityByCall[longest] ? longest : "";
+      }
+
+      // DX Summit marks web spotters with a trailing "-@" (and oddities
+      // like "SWL@"); strip that so the same spotter matches across
+      // sources and resolves to a country.
+      function cleanSpotterCall(raw) {
+        return displayCall(raw).replace(/-@$/, "").replace(/@$/, "");
+      }
+
+      function bandFromFreqKhz(freqKhz) {
+        var bands = [
+          [1800, 2000, "160M"], [3500, 4000, "80M"], [5330, 5410, "60M"],
+          [7000, 7300, "40M"], [10100, 10150, "30M"], [14000, 14350, "20M"],
+          [18068, 18168, "17M"], [21000, 21450, "15M"], [24890, 24990, "12M"],
+          [28000, 29700, "10M"], [50000, 54000, "6M"], [144000, 148000, "2M"]
+        ];
+        for (var i = 0; i < bands.length; i++) {
+          if (freqKhz >= bands[i][0] && freqKhz <= bands[i][1]) return bands[i][2];
+        }
+        return "";
+      }
+
+      function parseHamQthSpots(payload, entityByCall, cutoffMs) {
+        if (!payload || !Array.isArray(payload.spots)) return null;
+        var seen = {};
+        var spots = [];
+        payload.spots.forEach(function (raw) {
+          var dxcall = matchExpeditionCall(raw.dxcall, entityByCall);
+          if (!dxcall) return;
+          var t = Date.parse(raw.time);
+          if (isNaN(t) || t < cutoffMs) return;
+          var spotter = displayCall(raw.spotter);
+          var key = spotter + "|" + dxcall + "|" + raw.freq + "|" + raw.time;
+          if (seen[key]) return;
+          seen[key] = true;
+          spots.push({
+            dxcall: dxcall,
+            entity: entityByCall[dxcall],
+            spotter: spotter,
+            info: resolveCallsign(raw.spotter),
+            freqKhz: Number(raw.freq) || 0,
+            band: raw.band || "",
+            mode: raw.mode || "",
+            comment: String(raw.comment || "").trim(),
+            time: new Date(t).toISOString(),
+            sources: ["HamQTH"]
+          });
+        });
+        return spots;
+      }
+
+      function parseDxSummitSpots(payload, entityByCall, cutoffMs) {
+        if (!Array.isArray(payload)) return null;
+        var spots = [];
+        payload.forEach(function (raw) {
+          var dxcall = matchExpeditionCall(raw.dx_call, entityByCall);
+          if (!dxcall) return;
+          // DX Summit times are UTC without a zone suffix.
+          var timeText = String(raw.time || "");
+          if (timeText && !/(Z|[+-]\d\d:?\d\d)$/.test(timeText)) timeText += "Z";
+          var t = Date.parse(timeText);
+          if (isNaN(t) || t < cutoffMs) return;
+          var freqKhz = Number(raw.frequency) || 0;
+          if (freqKhz < 1000) return; // junk entries like TEST on 14 kHz
+          var spotter = cleanSpotterCall(raw.de_call);
+          // DX Summit longitudes are west-positive (verified 24 Dec 2026:
+          // VK2OT de_longitude -151, KR4FK in Georgia USA +82, SQ4INW in
+          // Poland -19), so negate to get the standard east-positive
+          // convention used everywhere else on this page.
+          var deLat = Number(raw.de_latitude);
+          var deLon = -Number(raw.de_longitude);
+          spots.push({
+            dxcall: dxcall,
+            entity: entityByCall[dxcall],
+            spotter: spotter,
+            // Same prefix-table resolution as HamQTH spotters, so the
+            // four filters behave identically for both sources. If the
+            // spotter prefix is unknown, info stays null and the spot
+            // matches no filter (conservative: never claim a spotter is
+            // near the visitor without evidence).
+            info: resolveCallsign(spotter),
+            spotterLat: isNaN(deLat) ? null : deLat,
+            spotterLon: isNaN(deLon) ? null : deLon,
+            freqKhz: freqKhz,
+            band: bandFromFreqKhz(freqKhz),
+            mode: "",
+            comment: String(raw.info || "").trim(),
+            time: new Date(t).toISOString(),
+            sources: ["DX Summit"]
+          });
+        });
+        return spots;
+      }
+
+      // Two spots are the same report when expedition, spotter and
+      // frequency (within 1.5 kHz, to absorb rounding between clusters)
+      // agree and the times are within 5 minutes.
+      function sameSpot(a, b) {
+        return a.dxcall === b.dxcall && a.spotter === b.spotter &&
+          Math.abs(a.freqKhz - b.freqKhz) <= 1.5 &&
+          Math.abs(Date.parse(a.time) - Date.parse(b.time)) <= 5 * 60 * 1000;
+      }
+
+      function mergeSpotSources(primary, secondary) {
+        var merged = primary.slice();
+        secondary.forEach(function (spot) {
+          for (var i = 0; i < merged.length; i++) {
+            if (sameSpot(merged[i], spot)) {
+              var kept = merged[i];
+              spot.sources.forEach(function (s) {
+                if (kept.sources.indexOf(s) < 0) kept.sources.push(s);
+              });
+              if (!kept.comment && spot.comment) kept.comment = spot.comment;
+              if (!kept.band && spot.band) kept.band = spot.band;
+              if (!kept.mode && spot.mode) kept.mode = spot.mode;
+              return;
+            }
+          }
+          merged.push(spot);
+        });
+        merged.sort(function (a, b) { return a.time < b.time ? 1 : a.time > b.time ? -1 : 0; });
+        return merged;
+      }
+
+      // hamqthSpots / dxSummitSpots are arrays on success (possibly
+      // empty) and null when that source failed. Returns null only when
+      // both sources failed.
+      function combineSpotSources(hamqthSpots, dxSummitSpots) {
+        if (hamqthSpots === null && dxSummitSpots === null) return null;
+        return {
+          spots: mergeSpotSources(hamqthSpots || [], dxSummitSpots || []),
+          sources: { hamqth: hamqthSpots !== null, dxsummit: dxSummitSpots !== null }
+        };
+      }
+
+      function fetchJsonOrNull(url) {
+        return fetch(url, { headers: { accept: "application/json" } })
+          .then(function (res) {
+            if (!res.ok) throw new Error(url + " " + res.status);
+            return res.json();
+          })
+          .catch(function () { return null; });
+      }
+
       function fetchSpots(manual) {
         var now = Date.now();
         if (loading && lastFetchStarted) return;
@@ -2340,6 +2539,7 @@
         var active = activeExpeditions();
         if (active.length === 0) {
           allSpots = [];
+          spotSources = null;
           fetchedAt = new Date().toISOString();
           fetchError = null;
           loading = false;
@@ -2351,78 +2551,37 @@
         active.forEach(function (e) { entityByCall[e.callsign] = e.entity; });
         var calls = active.map(function (e) { return e.callsign; }).join(",");
         // Worldwide spots (no continent filter): the four selectors are
-        // relative to the visitor, wherever they are.
-        var url = "https://www.hamqth.com/api/v2/spots?calls=" +
+        // relative to the visitor, wherever they are. Both sources are
+        // fetched in parallel; either one alone keeps the page working.
+        var cutoff = Date.now() - 6 * 60 * 60 * 1000;
+        var hamqthUrl = "https://www.hamqth.com/api/v2/spots?calls=" +
           encodeURIComponent(calls) + "&limit=200";
 
-        fetch(url, { headers: { accept: "application/json" } })
-          .then(function (res) {
-            if (!res.ok) throw new Error("HamQTH " + res.status);
-            return res.json();
-          })
-          .then(function (payload) {
-            var cutoff = Date.now() - 6 * 60 * 60 * 1000;
-            var seen = {};
-            var spots = [];
-            (payload.spots || []).forEach(function (raw) {
-              // Match the full callsign first, so a portable expedition
-              // like HR5/F2JD is kept whole (HamQTH returns it that way
-              // and accepts it, URL-encoded, in the calls list). Only
-              // then fall back to the longest slash-separated part, so
-              // e.g. A33AA/P still matches A33AA, while a bare F2JD
-              // (the operator's home call) never matches HR5/F2JD.
-              var rawCall = displayCall(raw.dxcall);
-              var dxParts = rawCall.split("/").filter(Boolean);
-              var dxcall = "";
-              if (entityByCall[rawCall]) {
-                dxcall = rawCall;
-              } else {
-                for (var n = dxParts.length - 1; n >= 2 && !dxcall; n--) {
-                  var head = dxParts.slice(0, n).join("/");
-                  var tail = dxParts.slice(dxParts.length - n).join("/");
-                  if (entityByCall[head]) dxcall = head;
-                  else if (entityByCall[tail]) dxcall = tail;
-                }
-                if (!dxcall) {
-                  var longest = dxParts.slice().sort(function (a, b) {
-                    return b.length - a.length;
-                  })[0] || "";
-                  if (entityByCall[longest]) dxcall = longest;
-                }
-              }
-              var entity = entityByCall[dxcall];
-              if (!entity) return;
-              var t = Date.parse(raw.time);
-              if (isNaN(t) || t < cutoff) return;
-              var spotter = displayCall(raw.spotter);
-              var key = spotter + "|" + dxcall + "|" + raw.freq + "|" + raw.time;
-              if (seen[key]) return;
-              seen[key] = true;
-              spots.push({
-                dxcall: dxcall,
-                entity: entity,
-                spotter: spotter,
-                info: resolveCallsign(raw.spotter),
-                freqKhz: Number(raw.freq) || 0,
-                band: raw.band || "",
-                mode: raw.mode || "",
-                comment: String(raw.comment || "").trim(),
-                time: new Date(t).toISOString()
-              });
-            });
-            spots.sort(function (a, b) { return a.time < b.time ? 1 : -1; });
-            allSpots = spots;
+        Promise.all([
+          fetchJsonOrNull(hamqthUrl).then(function (payload) {
+            return payload === null ? null
+              : parseHamQthSpots(payload, entityByCall, cutoff);
+          }),
+          fetchJsonOrNull("https://www.dxsummit.fi/api/v1/spots")
+            .then(function (payload) {
+              return payload === null ? null
+                : parseDxSummitSpots(payload, entityByCall, cutoff);
+            })
+        ]).then(function (results) {
+          var combined = combineSpotSources(results[0], results[1]);
+          if (combined === null) {
+            fetchError = "unreachable";
+          } else {
+            allSpots = combined.spots;
+            spotSources = combined.sources;
             fetchedAt = new Date().toISOString();
             fetchError = null;
-          })
-          .catch(function () {
-            fetchError = "unreachable";
-          })
-          .then(function () {
-            loading = false;
-            setRefreshButton();
-            render();
-          });
+          }
+        }).then(function () {
+          loading = false;
+          setRefreshButton();
+          render();
+        });
       }
 
       document.querySelectorAll("[data-selector]").forEach(function (btn) {

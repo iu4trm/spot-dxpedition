@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 2026-12-24
+
+- Optional Ko-fi donation button (prepared locally, not yet deployed): a discreet "Buy me a coffee" pill link in the footer, pointing to https://ko-fi.com/iu4trm (€3 a coffee). Plain link only — no Ko-fi script/widget, no tracker — so the page stays light; the site remains free for everyone, no ads.
+- Two spot sources instead of one (prepared locally, not yet deployed): DXpedition spots are now fetched in parallel from HamQTH (primary, per-callsign, last 6 hours) and the DX Summit API (latest ~50 spots worldwide, about the last hour). Equivalent reports — same expedition, same spotter, frequency within 1.5 kHz, within 5 minutes — are merged into one row keeping the richer HamQTH record; spots only DX Summit reported are tagged "via DX Summit". DX Summit spotter callsigns are cleaned of the trailing "-@" marker and resolved through the same prefix table as HamQTH spotters, so the four spotter filters behave identically for both sources (unknown spotter prefix = matches no filter, never claimed as nearby). DX Summit longitudes are west-positive and are negated on import (verified against real spots: VK2OT −151, KR4FK +82, SQ4INW −19). If HamQTH is unreachable but DX Summit answers, the page keeps working and the status line says the data is reduced; only if both sources fail does the error box appear. No new server, no cost: both feeds are read directly by the visitor's browser.
+
 ## 2026-12-23
 
 - Spot DXpedition is now an installable PWA: `manifest.webmanifest`, icons (192/512 + maskable, apple-touch-icon) and a lightweight service worker (`sw.js`) that caches only the static shell with a network-first strategy. Spot data, APIs and `expeditions.json` are never cached, so spots are always live and page updates arrive immediately. A discreet **Install app** button appears in the header only when the browser offers installation (hidden when already installed/standalone); on iPhone/iPad a short hint says Share → Add to Home Screen. Existing home-screen shortcuts keep working.
