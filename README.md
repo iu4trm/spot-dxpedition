@@ -21,7 +21,8 @@ A DX cluster spot tells you a DXpedition is on the air, but not whether you can 
 - **Propagation now**: solar flux, Kp, A index and solar wind from NOAA SWPC, with a qualitative per-band outlook.
 - **Grayline map**: real-time day/night terminator computed in the browser, your reference location, approximate DXpedition locations, sunrise/sunset UTC.
 - No account, no tracking: your callsign stays in the page and is never transmitted.
-- Free for everyone, no ads. If it helps your DX, there is a discreet [Buy me a coffee](https://ko-fi.com/iu4trm) button in the page footer (a plain link, no external widget or tracker).
+- **Language EN/IT** selector at the top, English by default; Italian translates the interface (callsigns, entity names and spot comments stay as reported), choice saved only in your browser.
+- Free for everyone, no ads. If it helps your DX, there is a discreet [Buy me a coffee](https://ko-fi.com/iu4trm) button at the top next to the language selector (a plain link, no external widget or tracker).
 
 ## Install as an app (PWA)
 

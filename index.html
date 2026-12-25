@@ -93,6 +93,11 @@
         opacity: .55;
       }
 
+      .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; padding-top:14px; }
+      .lang-selector { display:inline-flex; gap:4px; padding:4px; border-radius:999px; background:var(--surface-alt); }
+      .lang-selector button { border:0; border-radius:999px; background:transparent; color:var(--dim); font-weight:800; padding:7px 14px; min-height:40px; }
+      .lang-selector button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); }
+      .topbar .kofi-button { margin-top:0; background:var(--surface); }
       header { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 18px 0 6px; }
       h1 { margin: 0; font-size: 1.9rem; line-height: 1.1; letter-spacing: -0.02em; }
       h1 .dx { color: var(--accent-strong); }
@@ -463,6 +468,13 @@
   <body>
     <div class="dial" aria-hidden="true"></div>
     <main>
+      <div class="topbar">
+        <div class="lang-selector" role="group" aria-label="Language / Lingua">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="it" aria-pressed="false">IT</button>
+        </div>
+        <a class="kofi-button" id="kofi-top" href="https://ko-fi.com/iu4trm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7 3c0 1.2-1 1.6-1 2.8M11 3c0 1.2-1 1.6-1 2.8"/></svg><span id="kofi-label">Buy me a coffee</span></a>
+      </div>
       <header>
         <div>
           <h1><span class="dx">DXpedition</span> Spots</h1>
@@ -588,6 +600,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-25">25 Dec 2026</time><span><strong>Language selector EN/IT</strong> at the top of the page: English by default, Italian one tap away, your choice is remembered on this device.</span></li>
           <li><time datetime="2026-12-25">25 Dec 2026</time><span><strong>Wanted stations</strong>: the Rare stations section gains a wider Wanted band beyond the Most Wanted top 150, built from the HamQTH and DX Summit spots already loaded, plus continent, band and mode filters for this section only (All by default, tap a filter to expand it).</span></li>
           <li><time datetime="2026-12-24">24 Dec 2026</time><span>Two spot sources instead of one: spots now come from <strong>HamQTH</strong> and <strong>DX Summit</strong> together, duplicates merged. If HamQTH is unreachable the page keeps working on the latest DX Summit spots and says so, instead of going blank.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot DXpedition is now an installable app: tap <strong>Install app</strong> at the top (Android/Chrome) to add it to your home screen and open it full screen, like a native app. On iPhone/iPad use Share → Add to Home Screen. Spot data is never cached, so you always see live spots.</span></li>
@@ -617,12 +630,139 @@
         <p>A free page, home-made by <strong>Massimiliano Losini, IU4TRM</strong> ·
           <a href="mailto:iu4trm@gmail.com">iu4trm@gmail.com</a> ·
           <a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a>. 73!</p>
-        <p><a class="kofi-button" href="https://ko-fi.com/iu4trm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7 3c0 1.2-1 1.6-1 2.8M11 3c0 1.2-1 1.6-1 2.8"/></svg>Buy me a coffee</a></p>
       </footer>
     </main>
 
     <script>
       "use strict";
+
+      // ---- Language EN/IT (default EN, choice saved locally) ----
+      var I18N_IT = [
+        ["DX cluster spots filtered by how close the spotter is to you:", "Spot del cluster DX filtrati in base a quanto lo spotter è vicino a te:"],
+        ["if a ham near you worked the expedition, propagation from your area is open", "se un radioamatore vicino a te ha collegato la spedizione, la propagazione dalla tua zona è aperta"],
+        ["on that band and mode. No guesswork, just go.", "su quella banda e quel modo. Niente tentativi a vuoto, vai diretto."],
+        ["Follow Spot DXpedition on Facebook", "Segui Spot DXpedition su Facebook"],
+        ["Buy me a coffee", "Offrimi un caffè"],
+        ["Install app", "Installa l'app"],
+        ["On iPhone/iPad: tap Share, then “Add to Home Screen”.", "Su iPhone/iPad: tocca Condividi, poi “Aggiungi alla schermata Home”."],
+        ["Your callsign", "Il tuo nominativo"],
+        ["Apply", "Applica"],
+        ["Same country", "Stesso paese"],
+        ["Same CQ zone", "Stessa zona CQ"],
+        ["Same time zone", "Stesso fuso orario"],
+        ["Same continent", "Stesso continente"],
+        ["Loading spots from HamQTH and DX Summit…", "Caricamento spot da HamQTH e DX Summit…"],
+        ["Rare / Wanted stations", "Stazioni Rare / Wanted"],
+        ["Optional: also show stations from the most wanted DXCC entities (Club Log ranking), or the wider Wanted band beyond the top 150 from the HamQTH and DX Summit spots already loaded, with the beam heading from your reference.", "Facoltativo: mostra anche le stazioni delle entità DXCC più ricercate (classifica Club Log), oppure la fascia Wanted più ampia oltre la top 150 dagli spot HamQTH e DX Summit già caricati, con il puntamento dal tuo riferimento."],
+        ["On the air now", "In aria ora"],
+        ["The dots count distinct nearby spotters in the last 30 minutes: one is a hint, several confirm the path is really open. “Fading” means none in the last 30 minutes — the expedition may still have been spotted earlier in the last 6 hours, and the age of the last nearby spot is shown next to the level.", "I pallini contano gli spotter vicini distinti negli ultimi 30 minuti: uno è un indizio, diversi confermano che la tratta è davvero aperta. “In calo” significa nessuno negli ultimi 30 minuti: la spedizione può essere stata spottata prima nelle ultime 6 ore, e l'età dell'ultimo spot vicino è mostrata accanto al livello."],
+        ["Spots from the last 6 hours", "Spot delle ultime 6 ore"],
+        ["Loading spots…", "Caricamento spot…"],
+        ["Rare stations · Most Wanted", "Stazioni rare · Most Wanted"],
+        ["Wanted stations · beyond the top 150", "Stazioni Wanted · oltre la top 150"],
+        ["Stations in rare DXCC entities spotted in the last 6 hours, filtered with the same spotter filter above, newest spot first; the Club Log Most Wanted rank is shown on each row. Beam heading and distance are approximate, from your reference point to the entity. The source lists at most 6 spotters per station, so the filter uses those listed spotters: a station can be missing even if someone nearer heard it. Monitored DXpeditions are not repeated here.", "Stazioni di entità DXCC rare spottate nelle ultime 6 ore, filtrate con lo stesso filtro spotter qui sopra, spot più recenti prima; su ogni riga è mostrata la posizione Most Wanted Club Log. Puntamento e distanza sono approssimativi, dal tuo punto di riferimento all'entità. La fonte elenca al massimo 6 spotter per stazione, quindi il filtro usa quelli: una stazione può mancare anche se qualcuno più vicino l'ha ascoltata. Le DXpedition monitorate non sono ripetute qui."],
+        ["Propagation now", "Propagazione ora"],
+        ["Loading solar and geomagnetic indices from NOAA SWPC…", "Caricamento indici solari e geomagnetici NOAA SWPC…"],
+        ["Grayline", "Grayline"],
+        ["Your reference", "Il tuo riferimento"],
+        ["Expeditions", "Spedizioni"],
+        ["Night", "Notte"],
+        ["Monitored expeditions", "Spedizioni monitorate"],
+        ["What's new", "Novità"],
+        ["Times in", "Orari in"],
+        ["with the local time at your reference underneath (daylight saving applied where in force). Spot data from the public", "con l'ora locale del tuo riferimento sotto (ora legale applicata dove in vigore). Dati spot dal cluster pubblico"],
+        ["cluster and", "e da"],
+        ["merged and refreshed every minute; if HamQTH is unreachable, the latest DX Summit spots alone are shown and labelled as reduced data. Rare-station spots and Club Log Most Wanted ranks via the public", "uniti e aggiornati ogni minuto; se HamQTH non è raggiungibile, vengono mostrati solo gli ultimi spot DX Summit, indicati come dati ridotti. Spot delle stazioni rare e posizioni Most Wanted Club Log tramite la"],
+        ["loaded only if you switch Rare / Wanted stations on. The Wanted band reuses the HamQTH and DX Summit spots above, so it only sees stations in those latest spot lists.", "caricati solo se attivi le stazioni Rare / Wanted. La fascia Wanted riusa gli spot HamQTH e DX Summit qui sopra, quindi vede solo le stazioni in quelle ultime liste."],
+        ["A free page, home-made by", "Una pagina gratuita, fatta in casa da"],
+        ["Facebook page", "Pagina Facebook"],
+        // dynamic
+        ["Refresh", "Aggiorna"], ["Refreshing…", "Aggiornamento…"],
+        ["Reference for", "Riferimento per"], ["CQ zone", "zona CQ"], ["time zone", "fuso orario"],
+        ["CQ zone and time zone come from the callsign prefix and are approximate for large countries with several zones. Your callsign stays in this page and is never sent anywhere.", "Zona CQ e fuso orario derivano dal prefisso del nominativo e sono approssimativi per i paesi grandi con più zone. Il tuo nominativo resta in questa pagina e non viene mai inviato da nessuna parte."],
+        ["Showing spots relative to Italy (CQ zone 15 ·", "Spot mostrati rispetto all'Italia (zona CQ 15 ·"],
+        ["Enter your callsign to make it relative to you.", "Inserisci il tuo nominativo per renderli relativi a te."],
+        ["Updated at", "Aggiornato alle"], ["refreshes every minute", "si aggiorna ogni minuto"],
+        ["HamQTH unreachable — reduced data: latest DX Summit spots only", "HamQTH non raggiungibile — dati ridotti: solo ultimi spot DX Summit"],
+        ["last attempt failed, retrying automatically", "ultimo tentativo fallito, riprovo automaticamente"],
+        ["HamQTH and DX Summit are both unreachable right now.", "HamQTH e DX Summit sono entrambi irraggiungibili ora."],
+        ["Check your connection and try again: spots also reload on their own every minute.", "Controlla la connessione e riprova: gli spot si ricaricano anche da soli ogni minuto."],
+        ["Try again", "Riprova"],
+        ["The monitored expeditions have not been spotted recently from your continent.", "Le spedizioni monitorate non sono state spottate di recente dal tuo continente."],
+        ["Try widening the filter, or wait: propagation can open at any moment.", "Prova ad allargare il filtro, o aspetta: la propagazione può aprirsi in qualsiasi momento."],
+        ["spotted by", "spottato da"], ["SAME COUNTRY", "STESSO PAESE"], ["local", "locale"],
+        ["ago", "fa"], ["min", "min"],
+        ["No nearby spotters in 30 min", "Nessuno spotter vicino in 30 min"],
+        ["nearby spotters", "spotter vicini"], ["nearby spotter", "spotter vicino"],
+        ["last nearby spot", "ultimo spot vicino"], ["fading", "in calo"], ["weak", "debole"], ["fair", "discreto"], ["good", "buono"], ["strong", "forte"],
+        ["until", "fino al"], ["concluded", "conclusa"], ["spots in the last 6 hours", "spot nelle ultime 6 ore"],
+        ["No spots in the last 6 hours", "Nessuno spot nelle ultime 6 ore"],
+        ["There are no active expeditions to monitor right now.", "Non ci sono spedizioni attive da monitorare ora."],
+        ["Continent", "Continente"], ["Band", "Banda"], ["Mode", "Modo"], ["All", "Tutti"], ["Reset", "Azzera"],
+        ["wanted stations", "stazioni wanted"], ["wanted station", "stazione wanted"], ["stations", "stazioni"], ["station", "stazione"],
+        ["Loading rare stations…", "Caricamento stazioni rare…"], ["Loading wanted stations…", "Caricamento stazioni wanted…"],
+        ["No rare stations in the top", "Nessuna stazione rara nella top"],
+        ["No wanted stations beyond the top 150 in the latest loaded spots", "Nessuna stazione wanted oltre la top 150 negli ultimi spot caricati"],
+        ["spotted by the listed nearby spotters in the last 6 hours.", "spottata dagli spotter vicini elencati nelle ultime 6 ore."],
+        ["Try the wider spotter filter above, or reset the section filters", "Prova il filtro spotter più ampio qui sopra, o azzera i filtri della sezione"],
+        ["DXpedition spots above are unaffected. Try again in a minute.", "Gli spot DXpedition qui sopra non sono interessati. Riprova tra un minuto."],
+        ["Beam", "Puntamento"], ["km from", "km da"], ["Same area", "Stessa zona"], ["no beam needed", "puntamento non necessario"],
+        ["Solar flux", "Flusso solare"], ["Kp index", "Indice Kp"], ["A index", "Indice A"], ["Solar wind", "Vento solare"],
+        ["Geomagnetic field", "Campo geomagnetico"], ["quiet", "calmo"], ["unsettled", "instabile"], ["active", "attivo"], ["storm", "tempesta"],
+        ["Propagation data unavailable right now. The spots below still", "Dati di propagazione non disponibili ora. Gli spot qui sotto"],
+        ["Band estimate for your reference area from SFI, Kp and local", "Stima per banda nella tua zona da SFI, Kp e ora locale"],
+        ["Indices from", "Indici da"], ["updated at", "aggiornati alle"], ["refreshed every 15 minutes.", "aggiornati ogni 15 minuti."],
+        ["At your reference (", "Al tuo riferimento ("], ["it is", "sono le"], ["right now.", "ora."],
+        ["Sunrise", "Alba"], ["sunset", "tramonto"], ["next grayline at", "prossima grayline alle"],
+        ["Map computed for", "Mappa calcolata per"], ["from the sun's position,", "dalla posizione del sole,"],
+        ["Reference point in", "Punto di riferimento in"], ["so there is no reference marker or sunrise/sunset time.", "quindi non ci sono marcatore di riferimento né orari di alba/tramonto."],
+        ["Off", "Off"], ["On", "On"]
+      ];
+      var currentLang = "en";
+      try { if (localStorage.getItem("spotdx-lang") === "it") currentLang = "it"; } catch (e) {}
+      var originalText = new WeakMap();
+      function translateNode(node) {
+        if (!node || node.nodeType !== 3) return;
+        var parent = node.parentElement;
+        if (!parent || parent.closest(".changelog, .comment, .entity, .spotter-country, .exp-entity, script, style")) return;
+        if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+        var text = originalText.get(node);
+        if (currentLang === "it") {
+          for (var i = 0; i < I18N_IT.length; i++) {
+            if (text.indexOf(I18N_IT[i][0]) !== -1) text = text.split(I18N_IT[i][0]).join(I18N_IT[i][1]);
+          }
+        }
+        if (node.nodeValue !== text) node.nodeValue = text;
+      }
+      function translateTree(root) {
+        if (!root) return;
+        if (root.nodeType === 3) { translateNode(root); return; }
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        var nodes = [], n;
+        while ((n = walker.nextNode())) nodes.push(n);
+        nodes.forEach(translateNode);
+      }
+      function applyLang(lang) {
+        currentLang = lang === "it" ? "it" : "en";
+        try { localStorage.setItem("spotdx-lang", currentLang); } catch (e) {}
+        document.documentElement.lang = currentLang;
+        document.querySelectorAll("[data-lang]").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-lang") === currentLang ? "true" : "false");
+        });
+        translateTree(document.body);
+      }
+      document.querySelectorAll("[data-lang]").forEach(function (b) {
+        b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang")); });
+      });
+      new MutationObserver(function (mutations) {
+        if (currentLang !== "it") return;
+        mutations.forEach(function (m) {
+          m.addedNodes.forEach(function (node) { translateTree(node); });
+          if (m.type === "characterData") translateNode(m.target);
+        });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      if (currentLang === "it") applyLang("it"); else applyLang("en");
+
 
       // Fallback DXpedition list baked into the page: callsign, DXCC
       // entity, end date, approximate coordinates.
