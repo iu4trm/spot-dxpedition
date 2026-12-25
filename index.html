@@ -689,7 +689,7 @@
         ["Try again", "Riprova"],
         ["The monitored expeditions have not been spotted recently from your continent.", "Le spedizioni monitorate non sono state spottate di recente dal tuo continente."],
         ["Try widening the filter, or wait: propagation can open at any moment.", "Prova ad allargare il filtro, o aspetta: la propagazione può aprirsi in qualsiasi momento."],
-        ["spotted by", "spottato da"], ["SAME COUNTRY", "STESSO PAESE"], ["local", "locale"],
+        ["spotted by", "spottato da"], ["SAME COUNTRY", "STESSO PAESE"], [" local ("," locale ("] ,
         ["ago", "fa"], ["min", "min"],
         ["No nearby spotters in 30 min", "Nessuno spotter vicino in 30 min"],
         ["nearby spotters", "spotter vicini"], ["nearby spotter", "spotter vicino"],
@@ -715,17 +715,63 @@
         ["Sunrise", "Alba"], ["sunset", "tramonto"], ["next grayline at", "prossima grayline alle"],
         ["Map computed for", "Mappa calcolata per"], ["from the sun's position,", "dalla posizione del sole,"],
         ["Reference point in", "Punto di riferimento in"], ["so there is no reference marker or sunrise/sunset time.", "quindi non ci sono marcatore di riferimento né orari di alba/tramonto."],
-        ["Off", "Off"], ["On", "On"]
+        ["Off", "Off"], ["On", "On"],
+        // complete fragments (split text nodes + dynamic)
+        ["Spots","Spot"],["e.g.","es."],["Italy","Italia"],["Europe","Europa"],["Africa","Africa"],["Asia","Asia"],["North America","America del Nord"],["South America","America del Sud"],["Oceania","Oceania"],["Antarctica","Antartide"],
+        ["Spotter filter","Filtro spotter"],["Most Wanted threshold","Soglia Most Wanted"],["Expeditions on the air now","Spedizioni in aria ora"],["Recent spots","Spot recenti"],["Rare and Wanted stations","Stazioni Rare e Wanted"],["Filters for this section only","Filtri solo per questa sezione"],["Grayline map","Mappa grayline"],["World map with the night side shaded and the grayline band highlighted along the day-night terminator","Mappa mondiale con lato notturno ombreggiato e fascia grayline evidenziata lungo il terminatore giorno-notte"],["Language / Lingua","Lingua / Language"],
+        ["DXpedition spots filtered by how close the spotter is to you: same country, same CQ zone, same time zone or same continent. If a ham near you worked the expedition, propagation from your area is open.","Spot DXpedition filtrati in base a quanto lo spotter è vicino a te: stesso paese, stessa zona CQ, stesso fuso orario o stesso continente. Se un radioamatore vicino a te ha collegato la spedizione, la propagazione dalla tua zona è aperta."],
+        ["signal","segnale"],["in 30 min","in 30 min"],["no nearby spot in 6 h","nessuno spot vicino in 6 h"],["min ago","min fa"],["h ago","h fa"],
+        ["ended","terminata il"],["ends today","termina oggi"],["ends tomorrow","termina domani"],["days left","giorni rimasti"],["day left","giorno rimasto"],
+        ["no recent spots with this filter","nessuno spot recente con questo filtro"],["spot in the last 6 hours","spot nelle ultime 6 ore"],["spots in the last 6 hours","spot nelle ultime 6 ore"],
+        ["Cannot reach HamQTH or DX Summit right now.","Impossibile raggiungere HamQTH o DX Summit ora."],
+        ["No spots in the last 6 hours from","Nessuno spot nelle ultime 6 ore da"],["spotters in","spotter in"],["spotters in CQ zone","spotter nella zona CQ"],["spotters in the","spotter nel fuso"],["time zone","orario"],
+        ["HamQTH is unreachable, so this is based only on the latest DX Summit spots: the list is shorter than usual and a quiet result may just mean missing data.","HamQTH non è raggiungibile, quindi questo si basa solo sugli ultimi spot DX Summit: la lista è più corta del solito e un risultato vuoto può significare solo dati mancanti."],
+        ["via DX Summit","via DX Summit"],["Digital","Digitale"],["Wanted","Wanted"],["MW #","MW #"],
+        ["Stations beyond the Most Wanted top 150, from the latest general HamQTH and DX Summit spots already loaded on this page, filtered with the same spotter filter above, newest spot first. Because those lists hold only the latest spots, this band sees recent activity, not every station of the last 6 hours. Monitored DXpeditions and top-150 rare stations are not repeated here. Beam heading and distance are approximate.","Stazioni oltre la top 150 Most Wanted, dagli ultimi spot generali HamQTH e DX Summit già caricati in questa pagina, filtrate con lo stesso filtro spotter qui sopra, spot più recenti prima. Poiché quelle liste contengono solo gli ultimi spot, questa fascia vede l'attività recente, non ogni stazione delle ultime 6 ore. DXpedition monitorate e stazioni rare top-150 non sono ripetute qui. Puntamento e distanza sono approssimativi."],
+        ["Rare-station data is unreachable right now.","Dati stazioni rare irraggiungibili ora."],
+        ["with these filters.","con questi filtri."],[", or the top 150 threshold.",", o la soglia top 150."],
+        ["nearby spotters shown:","spotter vicini mostrati:"],["spotters in total","spotter in totale"],["spotter in total","spotter in totale"],
+        ["minor storm","tempesta minore"],["moderate storm","tempesta moderata"],["strong storm","tempesta forte"],["severe storm","tempesta severa"],["extreme storm","tempesta estrema"],
+        ["moderate","moderato"],["very high","molto alto"],["poor","scarso"],["last 24 h avg","media ultime 24 h"],
+        ["Propagation data unavailable right now. The spots below still tell you what is actually getting through.","Dati di propagazione non disponibili ora. Gli spot qui sotto dicono comunque cosa sta passando davvero."],
+        ["Geomagnetic field","Campo geomagnetico"],["solar flux","flusso solare"],["around the grayline","intorno alla grayline"],["daytime","giorno"],["night","notte"],["right now","ora"],
+        ["Band estimate for your reference area from SFI, Kp and local day/night: a rough indication only, not a professional forecast. Indices from","Stima per banda nella tua zona da SFI, Kp e giorno/notte locale: solo un'indicazione approssimativa, non una previsione professionale. Indici da"],
+        [", updated at",", aggiornati alle"],["UTC, refreshed every 15 minutes.","UTC, aggiornati ogni 15 minuti."],
+        ["No approximate coordinates for","Nessuna coordinata approssimativa per"],[", so there is no reference marker or sunrise/sunset time. Map computed for",", quindi non ci sono marcatore di riferimento né orari di alba/tramonto. Mappa calcolata per"],[", updated every minute.",", aggiornata ogni minuto."],
+        ["Reference point in","Punto di riferimento in"],["(approximate): it is","(approssimativo): è"],["near the grayline","vicino alla grayline"],["there now","lì ora"],
+        ["Sunrise","Alba"],["sunset","tramonto"],["next grayline at sunrise in","prossima grayline all'alba tra"],["next grayline at sunset in","prossima grayline al tramonto tra"],
+        ["(polar day or night, so no sunrise or sunset today).","(giorno o notte polare, quindi oggi niente alba né tramonto)."],
+        ["Map computed for","Mappa calcolata per"],["from the sun's position, updated every minute; expedition positions are approximate.","dalla posizione del sole, aggiornata ogni minuto; posizioni spedizioni approssimative."],
+        ["I don't recognize the prefix of","Non riconosco il prefisso di"],[", so I'm keeping the previous reference (",", quindi mantengo il riferimento precedente ("],["). Check the callsign and try again.","). Controlla il nominativo e riprova."],
+        // What's new complete
+        ["Language selector EN/IT","Selettore lingua EN/IT"],["at the top of the page: English by default, Italian one tap away, your choice is remembered on this device.","in alto nella pagina: inglese di default, italiano a un tocco, la scelta è ricordata su questo dispositivo."],
+        ["Wanted stations","Stazioni Wanted"],[": the Rare stations section gains a wider Wanted band beyond the Most Wanted top 150, built from the HamQTH and DX Summit spots already loaded, plus continent, band and mode filters for this section only (All by default, tap a filter to expand it).",": la sezione Stazioni rare guadagna una fascia Wanted più ampia oltre la top 150 Most Wanted, costruita dagli spot HamQTH e DX Summit già caricati, più filtri continente, banda e modo solo per questa sezione (Tutti di default, tocca un filtro per espanderlo)."],
+        ["Two spot sources instead of one: spots now come from","Due fonti spot invece di una: gli spot ora arrivano da"],["together, duplicates merged. If HamQTH is unreachable the page keeps working on the latest DX Summit spots and says so, instead of going blank.","insieme, duplicati uniti. Se HamQTH non è raggiungibile la pagina continua con gli ultimi spot DX Summit e lo dice, invece di restare vuota."],
+        ["Spot DXpedition is now an installable app: tap","Spot DXpedition ora è un'app installabile: tocca"],["at the top (Android/Chrome) to add it to your home screen and open it full screen, like a native app. On iPhone/iPad use Share → Add to Home Screen. Spot data is never cached, so you always see live spots.","in alto (Android/Chrome) per aggiungerla alla schermata Home e aprirla a schermo intero, come un'app nativa. Su iPhone/iPad usa Condividi → Aggiungi alla schermata Home. I dati spot non sono mai in cache, quindi vedi sempre spot live."],
+        ["Spot lists are now ordered newest first, in both the DXpedition section and Rare stations (the Most Wanted rank stays on each rare-station row), so the freshest spots are at the top without scrolling.","Le liste spot ora sono ordinate dai più recenti, sia nella sezione DXpedition sia nelle Stazioni rare (la posizione Most Wanted resta su ogni riga), così gli spot più freschi sono in alto senza scorrere."],
+        ["Expedition list now updates itself daily from the NG3K DX calendar: expeditions appear on their start date and disappear when they end.","La lista spedizioni ora si aggiorna da sola ogni giorno dal calendario DX NG3K: le spedizioni appaiono alla data di inizio e spariscono quando finiscono."],
+        ["Time fixes: daylight saving now applied to time-zone offsets, spot local times shown at your reference, and rare stations in your own area no longer show a meaningless beam.","Correzioni orari: ora legale applicata agli offset di fuso, orari locali spot mostrati al tuo riferimento, e le stazioni rare nella tua zona non mostrano più un puntamento senza senso."],
+        ["New optional","Nuovo interruttore facoltativo"],["switch (off by default): stations from the most wanted DXCC entities (Club Log ranking, top 100 or top 150), with Most Wanted rank, beam heading and distance from your reference.","(spento di default): stazioni delle entità DXCC più ricercate (classifica Club Log, top 100 o top 150), con posizione Most Wanted, puntamento e distanza dal tuo riferimento."],
+        ["launched, with a reel for each new DXpedition.","lanciata, con un reel per ogni nuova DXpedition."],
+        ["Three expeditions added to the monitored list:","Tre spedizioni aggiunte alla lista monitorata:"],
+        ["Propagation reliability indicator: nearby spotters in the last 30 minutes, from weak to strong, with the age of the last nearby spot (“fading” = none in the last 30 minutes).","Indicatore di affidabilità propagazione: spotter vicini negli ultimi 30 minuti, da debole a forte, con età dell'ultimo spot vicino (“in calo” = nessuno negli ultimi 30 minuti)."],
+        ["Source code published on","Codice sorgente pubblicato su"],["under the MIT licence.","con licenza MIT."],
+        ["Fourth filter: Same country, the narrowest of all.","Quarto filtro: Stesso paese, il più stretto di tutti."],
+        ["Visit statistics added (privacy-friendly, no cookies).","Statistiche visite aggiunte (rispettose della privacy, niente cookie)."],
+        ["First public release: callsign-based filters (same CQ zone / time zone / continent), live spots, NOAA propagation indices and grayline map.","Prima versione pubblica: filtri basati sul nominativo (stessa zona CQ / fuso orario / continente), spot live, indici di propagazione NOAA e mappa grayline."],
+        ["Dec","dic"],["Jan","gen"],["Feb","feb"],["Mar","mar"],["Apr","apr"],["May","mag"],["Jun","giu"],["Jul","lug"],["Aug","ago"],["Sep","set"],["Oct","ott"],["Nov","nov"],["HamQTH and DX Summit","HamQTH e DX Summit"],[" and "," e "],[" and HR5/F2JD"," e HR5/F2JD"],["Rare stations","Stazioni rare"],["by ","di "]
+
       ];
       var currentLang = "en";
       try { if (localStorage.getItem("spotdx-lang") === "it") currentLang = "it"; } catch (e) {}
-      var originalText = new WeakMap();
+      I18N_IT.sort(function(a,b){return b[0].length-a[0].length;});
+      var originalText = new WeakMap(); var originalAttr = new WeakMap();
       function translateNode(node) {
         if (!node || node.nodeType !== 3) return;
         var parent = node.parentElement;
-        if (!parent || parent.closest(".changelog, .comment, .entity, .spotter-country, .exp-entity, script, style")) return;
+        if (!parent || parent.closest(".comment, .entity, .spotter-country, .exp-entity, script, style")) return;
         if (!originalText.has(node)) originalText.set(node, node.nodeValue);
-        var text = originalText.get(node);
+        var text = originalText.get(node).replace(/\s+/g, " ");
         if (currentLang === "it") {
           for (var i = 0; i < I18N_IT.length; i++) {
             if (text.indexOf(I18N_IT[i][0]) !== -1) text = text.split(I18N_IT[i][0]).join(I18N_IT[i][1]);
@@ -733,7 +779,25 @@
         }
         if (node.nodeValue !== text) node.nodeValue = text;
       }
+      function translateAttrs(root) {
+        if (!root || root.nodeType !== 1) return;
+        var els=[root].concat(Array.prototype.slice.call(root.querySelectorAll("[aria-label],[placeholder],[title]")));
+        els.forEach(function(el){
+          ["aria-label","placeholder","title"].forEach(function(attr){
+            if(!el.hasAttribute || !el.hasAttribute(attr)) return;
+            var key=el; if(!originalAttr.has(key)) originalAttr.set(key,{});
+            var store=originalAttr.get(key);
+            if(!(attr in store)) store[attr]=el.getAttribute(attr);
+            var text=store[attr];
+            if(currentLang==="it"){ for(var i=0;i<I18N_IT.length;i++){ if(text.indexOf(I18N_IT[i][0])!==-1) text=text.split(I18N_IT[i][0]).join(I18N_IT[i][1]); } }
+            el.setAttribute(attr,text);
+          });
+        });
+        var meta=document.querySelector('meta[name="description"]');
+        if(meta){ if(!meta.dataset.en) meta.dataset.en=meta.getAttribute("content"); var mt=meta.dataset.en; if(currentLang==="it"){ for(var j=0;j<I18N_IT.length;j++){ if(mt.indexOf(I18N_IT[j][0])!==-1) mt=mt.split(I18N_IT[j][0]).join(I18N_IT[j][1]); } } meta.setAttribute("content",mt); }
+      }
       function translateTree(root) {
+        translateAttrs(root.nodeType===1?root:document.body);
         if (!root) return;
         if (root.nodeType === 3) { translateNode(root); return; }
         var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

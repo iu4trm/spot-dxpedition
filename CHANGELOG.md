@@ -2,7 +2,7 @@
 
 ## 2026-12-25
 
-- **Language selector EN/IT** at the top of the page, English by default, choice saved in localStorage; Italian translation of the main and dynamic interface strings (callsigns, entity names and spot comments unchanged; What's new entries stay in English).
+- **Language selector EN/IT** at the top of the page, English by default, choice saved in localStorage; Complete Italian translation of static and dynamic interface strings, including What's new, filters, propagation and grayline (callsigns, entity names and spot comments unchanged).
 
 - **Wanted stations** (prepared locally, not yet deployed): the Rare stations section gains a third threshold, Wanted, for stations beyond the Most Wanted top 150, built only from the general HamQTH (latest ~200) and DX Summit (latest ~50) spots already loaded — no new source, no personal missing-entity list, no QRZ import. Monitored DXpeditions and top-150 entities are excluded; the same spotter selector applies, newest first, capped at 50 rows. Continent, band and mode filters for this section only, All by default, each collapsed to a single button that expands its values and collapses again on choice, with Reset; choices saved only in the browser (localStorage). Honest limit, stated on the page: the Wanted band sees recent activity in the latest spot lists, not every station of the last 6 hours.
 
