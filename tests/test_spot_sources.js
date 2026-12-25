@@ -28,7 +28,9 @@ const stubs = `
 const api = new Function(
   stubs + helpers +
   "; return { matchExpeditionCall, cleanSpotterCall, bandFromFreqKhz," +
-  " parseHamQthSpots, parseDxSummitSpots, mergeSpotSources, combineSpotSources };"
+  " parseHamQthSpots, parseDxSummitSpots, mergeSpotSources, combineSpotSources," +
+  " normalizeBand, modeCategory, matchesWantedFilters, wantedStationRows," +
+  " parseHamQthGeneralSpots, parseDxSummitGeneralSpots };"
 )();
 
 const entityByCall = { "A33AA": "Tonga", "HR5/F2JD": "Honduras", "JD1BMH": "Ogasawara" };
@@ -125,6 +127,70 @@ check("empty-but-healthy source is not a failure", () => {
   const combined = api.combineSpotSources([], []);
   assert.deepStrictEqual(combined.sources, { hamqth: true, dxsummit: true });
   assert.strictEqual(combined.spots.length, 0);
+});
+
+
+// --- Wanted stations: filters, grouping, exclusions ---
+const wantedSpots = [
+  { dxcall: "TR8CA", entity: "Gabon", continent: "AF", spotter: "IT9ZIR",
+    info: { country: "Italy", continent: "EU" }, freqKhz: 14074, band: "20M",
+    mode: "DIGI", comment: "FT8 -10", time: "2026-12-24T12:50:00Z" },
+  { dxcall: "TR8CA", entity: "Gabon", continent: "AF", spotter: "SQ4INW",
+    info: { country: "Poland", continent: "EU" }, freqKhz: 14074, band: "20M",
+    mode: "DIGI", comment: "FT8", time: "2026-12-24T12:55:00Z" },
+  { dxcall: "HL5KY", entity: "South Korea", continent: "AS", spotter: "IT9ZIR",
+    info: { country: "Italy", continent: "EU" }, freqKhz: 7005, band: "40M",
+    mode: "CW", comment: "599", time: "2026-12-24T12:40:00Z" },
+  { dxcall: "A33AA", entity: "Tonga", continent: "OC", spotter: "IT9ZIR",
+    info: { country: "Italy", continent: "EU" }, freqKhz: 7074, band: "40M",
+    mode: "DIGI", comment: "FT8", time: "2026-12-24T12:58:00Z" },
+  { dxcall: "Z81Q", entity: "Republic of South Sudan", continent: "AF", spotter: "IT9ZIR",
+    info: { country: "Italy", continent: "EU" }, freqKhz: 14074, band: "20M",
+    mode: "DIGI", comment: "FT8", time: "2026-12-24T12:59:00Z" },
+  { dxcall: "PY2XYZ", entity: "Brazil", continent: "SA", spotter: "K1LEC",
+    info: { country: "United States", continent: "NA" }, freqKhz: 14250, band: "20M",
+    mode: "SSB", comment: "", time: "2026-12-24T12:57:00Z" }
+];
+const wantedOpts = {
+  excludeCalls: { "A33AA": true },
+  excludeEntities: { "Republic of South Sudan": true },
+  filters: { continent: "All", band: "All", mode: "All" },
+  isNearby: info => !!info && info.continent === "EU"
+};
+check("Wanted: expedition and top-150 entities excluded, nearby only, grouped", () => {
+  const rows = api.wantedStationRows(wantedSpots, wantedOpts);
+  assert.deepStrictEqual(rows.map(r => r.spot.call), ["TR8CA", "HL5KY"]);
+  assert.deepStrictEqual(rows[0].nearby, ["IT9ZIR", "SQ4INW"]);
+  assert.strictEqual(rows[0].spot.time, "2026-12-24T12:55:00Z"); // newest kept
+  assert.strictEqual(rows[0].spot.rank, null);
+});
+check("Wanted filters: continent, band and mode, All is default", () => {
+  const byContinent = api.wantedStationRows(wantedSpots,
+    { ...wantedOpts, filters: { continent: "AS", band: "All", mode: "All" } });
+  assert.deepStrictEqual(byContinent.map(r => r.spot.call), ["HL5KY"]);
+  const byBandMode = api.wantedStationRows(wantedSpots,
+    { ...wantedOpts, filters: { continent: "All", band: "20", mode: "FT8/DIGI" } });
+  assert.deepStrictEqual(byBandMode.map(r => r.spot.call), ["TR8CA"]);
+  assert.strictEqual(api.matchesWantedFilters(wantedSpots[0],
+    { continent: "All", band: "All", mode: "All" }), true);
+  assert.strictEqual(api.normalizeBand("", 10136), "30");
+  assert.strictEqual(api.modeCategory("DIGI", "FT8 -12"), "FT8/DIGI");
+  assert.strictEqual(api.modeCategory("", "599 CW"), "CW");
+});
+check("Wanted general parsers keep non-expedition stations", () => {
+  const ham = api.parseHamQthGeneralSpots({ spots: [
+    { spotter: "IT9ZIR", dxcall: "TR8CA", freq: 14074, band: "20M", mode: "DIGI",
+      comment: "FT8", country: "Gabon", continent: "AF", time: "2026-12-24T12:50:00Z" }
+  ] }, cutoff);
+  assert.strictEqual(ham[0].entity, "Gabon");
+  assert.strictEqual(ham[0].continent, "AF");
+  const dxs = api.parseDxSummitGeneralSpots([
+    { info: "FT8", dx_country: "Gabon", de_call: "IT9ZIR-@", frequency: 14074,
+      time: "2026-12-24T12:51:00", dx_call: "TR8CA" }
+  ], cutoff);
+  assert.strictEqual(dxs[0].dxcall, "TR8CA");
+  assert.strictEqual(dxs[0].band, "20M");
+  assert.strictEqual(api.parseHamQthGeneralSpots(null, cutoff), null);
 });
 
 console.log("\n" + passed + " checks passed");

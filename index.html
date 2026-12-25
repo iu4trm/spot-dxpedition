@@ -202,8 +202,19 @@
       .rare-toggle[aria-pressed="true"], .rare-threshold button[aria-pressed="true"] {
         background: var(--accent); border-color: transparent; color: var(--on-accent);
       }
-      .rare-threshold { display: inline-flex; gap: 4px; }
+      .rare-threshold { display: inline-flex; gap: 4px; flex-wrap: wrap; }
       .rare-threshold button:disabled { opacity: .45; }
+      .wanted-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 2px 10px; }
+      .wanted-filters button {
+        border: 1.5px solid var(--border); border-radius: 999px;
+        background: var(--bg); color: var(--dim); font-weight: 700;
+        padding: 7px 12px; min-height: 40px;
+      }
+      .wanted-filters button[aria-pressed="true"], .wanted-filters button[aria-expanded="true"] {
+        background: var(--accent); border-color: transparent; color: var(--on-accent);
+      }
+      .wanted-filter-options { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+      .wanted-count { color: var(--dim); font-size: .88rem; margin-right: auto; }
       .rank-badge {
         background: var(--fair-bg); color: var(--fair);
         border-radius: 6px; padding: 2px 7px;
@@ -505,14 +516,17 @@
       </p>
 
       <div class="rare-bar">
-        <span class="rare-label">Rare stations</span>
+        <span class="rare-label">Rare / Wanted stations</span>
         <button type="button" class="rare-toggle" id="rare-toggle" aria-pressed="false">Off</button>
         <span class="rare-threshold" role="group" aria-label="Most Wanted threshold">
           <button type="button" data-rare-top="100" aria-pressed="false" disabled>Top 100</button>
           <button type="button" data-rare-top="150" aria-pressed="true" disabled>Top 150</button>
+          <button type="button" data-rare-top="wanted" aria-pressed="false" disabled>Wanted</button>
         </span>
         <span class="rare-hint">Optional: also show stations from the most wanted DXCC
-          entities (Club Log ranking), with the beam heading from your reference.</span>
+          entities (Club Log ranking), or the wider Wanted band beyond the top 150
+          from the HamQTH and DX Summit spots already loaded, with the beam heading
+          from your reference.</span>
       </div>
 
       <section id="onair-section" aria-label="Expeditions on the air now" hidden>
@@ -532,14 +546,15 @@
         </div>
       </section>
 
-      <section id="rare-section" aria-label="Rare stations" hidden>
-        <h2>Rare stations · Most Wanted <span id="rare-top-label">top 150</span></h2>
-        <p class="onair-note">Stations in rare DXCC entities spotted in the last 6 hours,
+      <section id="rare-section" aria-label="Rare and Wanted stations" hidden>
+        <h2><span id="rare-title">Rare stations · Most Wanted</span> <span id="rare-top-label">top 150</span></h2>
+        <p class="onair-note" id="rare-note">Stations in rare DXCC entities spotted in the last 6 hours,
           filtered with the same spotter filter above, newest spot first; the Club Log
           Most Wanted rank is shown on each row. Beam heading and distance are approximate, from your reference point
           to the entity. The source lists at most 6 spotters per station, so the filter
           uses those listed spotters: a station can be missing even if someone nearer
           heard it. Monitored DXpeditions are not repeated here.</p>
+        <div class="wanted-filters" id="wanted-filters" aria-label="Filters for this section only"></div>
         <div id="rare-container"></div>
       </section>
 
@@ -573,6 +588,7 @@
       <section aria-label="What's new">
         <h2 class="plain">What's new</h2>
         <ul class="changelog">
+          <li><time datetime="2026-12-25">25 Dec 2026</time><span><strong>Wanted stations</strong>: the Rare stations section gains a wider Wanted band beyond the Most Wanted top 150, built from the HamQTH and DX Summit spots already loaded, plus continent, band and mode filters for this section only (All by default, tap a filter to expand it).</span></li>
           <li><time datetime="2026-12-24">24 Dec 2026</time><span>Two spot sources instead of one: spots now come from <strong>HamQTH</strong> and <strong>DX Summit</strong> together, duplicates merged. If HamQTH is unreachable the page keeps working on the latest DX Summit spots and says so, instead of going blank.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot DXpedition is now an installable app: tap <strong>Install app</strong> at the top (Android/Chrome) to add it to your home screen and open it full screen, like a native app. On iPhone/iPad use Share → Add to Home Screen. Spot data is never cached, so you always see live spots.</span></li>
           <li><time datetime="2026-12-23">23 Dec 2026</time><span>Spot lists are now ordered newest first, in both the DXpedition section and Rare stations (the Most Wanted rank stays on each rare-station row), so the freshest spots are at the top without scrolling.</span></li>
@@ -597,7 +613,7 @@
           merged and refreshed every minute; if HamQTH is unreachable, the latest
           DX Summit spots alone are shown and labelled as reduced data. Rare-station spots and Club Log Most Wanted ranks via the
           public <a href="https://www.ra3co.com/dx/api/" target="_blank" rel="noopener">RA3CO cluster API</a>,
-          loaded only if you switch Rare stations on.</p>
+          loaded only if you switch Rare / Wanted stations on. The Wanted band reuses the HamQTH and DX Summit spots above, so it only sees stations in those latest spot lists.</p>
         <p>A free page, home-made by <strong>Massimiliano Losini, IU4TRM</strong> ·
           <a href="mailto:iu4trm@gmail.com">iu4trm@gmail.com</a> ·
           <a href="https://www.facebook.com/profile.php?id=61597742887927" target="_blank" rel="noopener">Facebook page</a>. 73!</p>
@@ -1165,9 +1181,26 @@
       var loading = true;
       var lastFetchStarted = 0;
       var MIN_INTERVAL_MS = 15000; // never query the spot sources more often than this
-      var rareOn = false; // optional Rare stations, off by default
-      var rareTop = 150; // Most Wanted threshold: 100 or 150
+      var rareOn = false; // optional Rare / Wanted stations, off by default
+      var rareTop = 150; // Most Wanted threshold: 100, 150 or "wanted"
       var rareSpots = [];
+      var wantedRawSpots = []; // general HamQTH + DX Summit spots, for the Wanted band
+      var wantedFetchedAt = null;
+      var wantedError = false;
+      // Filters for the Rare / Wanted section only; All by default,
+      // saved only in this browser.
+      var wantedFilters = { continent: "All", band: "All", mode: "All" };
+      try {
+        var savedWantedFilters = JSON.parse(localStorage.getItem("spotdx-wanted-filters") || "null");
+        if (savedWantedFilters) {
+          ["continent", "band", "mode"].forEach(function (k) {
+            if (typeof savedWantedFilters[k] === "string" && savedWantedFilters[k]) {
+              wantedFilters[k] = savedWantedFilters[k];
+            }
+          });
+        }
+      } catch (e) { /* private mode etc.: keep All defaults */ }
+      var openWantedFilter = null; // which filter is expanded, if any
       var rareFetchedAt = null;
       var rareError = false;
       var rareLoading = false;
@@ -1559,7 +1592,8 @@
         lastRareFetchStarted = now;
         rareLoading = true;
         render();
-        var url = RARE_API + "?top=" + rareTop + "&minutes=360&limit=200";
+        var apiTop = rareTop === "wanted" ? 150 : rareTop;
+        var url = RARE_API + "?top=" + apiTop + "&minutes=360&limit=200";
         fetch(url, { headers: { accept: "application/json" } })
           .then(function (res) {
             if (!res.ok) throw new Error("rare " + res.status);
@@ -1573,7 +1607,7 @@
               var call = displayCall(raw.call);
               var rank = Number(raw.most_wanted_rank);
               var t = Date.parse(raw.time);
-              if (!call || !rank || rank > rareTop || isNaN(t)) return;
+              if (!call || !rank || rank > apiTop || isNaN(t)) return;
               if (expeditionCalls[call]) return; // already shown above
               var key = call + "|" + (raw.band || "") + "|" + (raw.mode || "");
               if (seen[key]) return;
@@ -1606,6 +1640,69 @@
           });
       }
 
+      var WANTED_FILTER_OPTIONS = {
+        continent: ["All", "EU", "AF", "AS", "NA", "SA", "OC"],
+        band: ["All", "80", "60", "40", "30", "20", "17", "15", "12", "10"],
+        mode: ["All", "CW", "SSB", "FT8/DIGI"]
+      };
+      var WANTED_FILTER_LABELS = { continent: "Continent", band: "Band", mode: "Mode" };
+      function saveWantedFilters() {
+        try { localStorage.setItem("spotdx-wanted-filters", JSON.stringify(wantedFilters)); }
+        catch (e) { /* keep in memory only */ }
+      }
+      // Collapsed by default: one button per filter showing the current
+      // value (All unless changed); tapping expands only that filter's
+      // values, choosing one collapses it again.
+      function renderWantedFilters(count) {
+        var bar = document.getElementById("wanted-filters");
+        bar.textContent = "";
+        var countLabel = el("span", "wanted-count",
+          count + (rareTop === "wanted" ? " wanted station" : " station") +
+          (count === 1 ? "" : "s"));
+        bar.appendChild(countLabel);
+        ["continent", "band", "mode"].forEach(function (key) {
+          var btn = el("button", null,
+            WANTED_FILTER_LABELS[key] + ": " + wantedFilters[key] + " ▾");
+          btn.type = "button";
+          btn.setAttribute("aria-expanded", openWantedFilter === key ? "true" : "false");
+          btn.setAttribute("aria-pressed", wantedFilters[key] !== "All" ? "true" : "false");
+          btn.addEventListener("click", function () {
+            openWantedFilter = openWantedFilter === key ? null : key;
+            render();
+          });
+          bar.appendChild(btn);
+          if (openWantedFilter === key) {
+            var options = el("span", "wanted-filter-options");
+            WANTED_FILTER_OPTIONS[key].forEach(function (value) {
+              var opt = el("button", null, value);
+              opt.type = "button";
+              opt.setAttribute("aria-pressed",
+                wantedFilters[key] === value ? "true" : "false");
+              opt.addEventListener("click", function () {
+                wantedFilters[key] = value;
+                openWantedFilter = null;
+                saveWantedFilters();
+                render();
+              });
+              options.appendChild(opt);
+            });
+            bar.appendChild(options);
+          }
+        });
+        if (wantedFilters.continent !== "All" || wantedFilters.band !== "All" ||
+            wantedFilters.mode !== "All") {
+          var reset = el("button", null, "Reset");
+          reset.type = "button";
+          reset.addEventListener("click", function () {
+            wantedFilters = { continent: "All", band: "All", mode: "All" };
+            openWantedFilter = null;
+            saveWantedFilters();
+            render();
+          });
+          bar.appendChild(reset);
+        }
+      }
+
       function renderRare(nowMs) {
         var section = document.getElementById("rare-section");
         var toggle = document.getElementById("rare-toggle");
@@ -1614,20 +1711,40 @@
         document.querySelectorAll("[data-rare-top]").forEach(function (btn) {
           btn.disabled = !rareOn;
           btn.setAttribute("aria-pressed",
-            Number(btn.dataset.rareTop) === rareTop ? "true" : "false");
+            String(btn.dataset.rareTop) === String(rareTop) ? "true" : "false");
         });
         section.hidden = !rareOn;
         if (!rareOn) return;
-        document.getElementById("rare-top-label").textContent = "top " + rareTop;
+        var wanted = rareTop === "wanted";
+        document.getElementById("rare-title").textContent = wanted
+          ? "Wanted stations · beyond the top 150"
+          : "Rare stations · Most Wanted";
+        document.getElementById("rare-top-label").textContent = wanted ? "" : "top " + rareTop;
+        document.getElementById("rare-note").textContent = wanted
+          ? "Stations beyond the Most Wanted top 150, from the latest general " +
+            "HamQTH and DX Summit spots already loaded on this page, filtered with " +
+            "the same spotter filter above, newest spot first. Because those lists " +
+            "hold only the latest spots, this band sees recent activity, not every " +
+            "station of the last 6 hours. Monitored DXpeditions and top-150 rare " +
+            "stations are not repeated here. Beam heading and distance are approximate."
+          : "Stations in rare DXCC entities spotted in the last 6 hours, " +
+            "filtered with the same spotter filter above, newest spot first; the Club Log " +
+            "Most Wanted rank is shown on each row. Beam heading and distance are approximate, from your reference point " +
+            "to the entity. The source lists at most 6 spotters per station, so the filter " +
+            "uses those listed spotters: a station can be missing even if someone nearer " +
+            "heard it. Monitored DXpeditions are not repeated here.";
         var container = document.getElementById("rare-container");
         container.textContent = "";
-        if (rareLoading && !rareFetchedAt) {
+        if ((rareLoading && !rareFetchedAt) || (wanted && loading && !wantedFetchedAt)) {
+          renderWantedFilters(0);
           var loadingBox = el("div", "empty");
-          loadingBox.appendChild(el("p", null, "Loading rare stations…"));
+          loadingBox.appendChild(el("p", null,
+            wanted ? "Loading wanted stations…" : "Loading rare stations…"));
           container.appendChild(loadingBox);
           return;
         }
-        if (rareError && !rareFetchedAt) {
+        if (rareError && !rareFetchedAt && !wanted) {
+          renderWantedFilters(0);
           var errBox = el("div", "empty");
           errBox.appendChild(el("p", null, "Rare-station data is unreachable right now."));
           errBox.appendChild(el("p", "sub",
@@ -1639,16 +1756,42 @@
           container.appendChild(errBox);
           return;
         }
-        var visible = rareSpots
-          .map(function (spot) { return { spot: spot, nearby: rareNearbySpotters(spot) }; })
-          .filter(function (row) { return row.nearby.length > 0; });
+        var visible;
+        if (wanted) {
+          var excludeCalls = {}, excludeEntities = {};
+          activeExpeditions().forEach(function (e) { excludeCalls[e.callsign] = true; });
+          rareSpots.forEach(function (spot) {
+            excludeCalls[spot.call] = true;
+            if (spot.entity) excludeEntities[spot.entity] = true;
+          });
+          visible = wantedStationRows(wantedRawSpots, {
+            excludeCalls: excludeCalls,
+            excludeEntities: excludeEntities,
+            filters: wantedFilters,
+            isNearby: function (info) { return matchesInfo(info, selector); }
+          });
+        } else {
+          visible = rareSpots
+            .map(function (spot) {
+              var info = resolveCallsign(spot.call);
+              spot.continent = info ? info.continent : "";
+              return { spot: spot, nearby: rareNearbySpotters(spot) };
+            })
+            .filter(function (row) {
+              return row.nearby.length > 0 &&
+                matchesWantedFilters(row.spot, wantedFilters);
+            });
+        }
+        renderWantedFilters(visible.length);
         if (!visible.length) {
           var emptyBox = el("div", "empty");
-          emptyBox.appendChild(el("p", null,
-            "No rare stations in the top " + rareTop +
-            " spotted by the listed nearby spotters in the last 6 hours."));
+          emptyBox.appendChild(el("p", null, wanted
+            ? "No wanted stations beyond the top 150 in the latest loaded spots " +
+              "with these filters."
+            : "No rare stations in the top " + rareTop +
+              " spotted by the listed nearby spotters in the last 6 hours."));
           emptyBox.appendChild(el("p", "sub",
-            "Try the wider spotter filter above" +
+            "Try the wider spotter filter above, or reset the section filters" +
             (rareTop === 100 ? ", or the top 150 threshold." : ".")));
           container.appendChild(emptyBox);
           return;
@@ -1671,8 +1814,9 @@
           var head = el("div", "spot-head");
           head.appendChild(el("span", "dxcall", spot.call));
           head.appendChild(el("span", "entity",
-            spot.entity + " · #" + spot.rank));
-          head.appendChild(el("span", "rank-badge", "MW #" + spot.rank));
+            spot.rank ? spot.entity + " · #" + spot.rank : spot.entity));
+          head.appendChild(el("span", "rank-badge",
+            spot.rank ? "MW #" + spot.rank : "Wanted"));
           if (spot.freqKhz) {
             var freq = el("span", "freq", (spot.freqKhz / 1000).toFixed(3));
             freq.appendChild(el("small", null, " MHz"));
@@ -2518,6 +2662,143 @@
         };
       }
 
+      // ---- Wanted stations (band beyond Most Wanted top 150) ----
+      // Built only from the general HamQTH / DX Summit spots already
+      // loaded for this page: no extra source, no personal list. A
+      // station qualifies when it is neither a monitored DXpedition nor
+      // in the rare top-150 list, and a nearby spotter (same selector
+      // as above) reported it. Honest limit: HamQTH general spots are
+      // the latest ~200 and DX Summit the latest ~50, so the Wanted
+      // band sees recent activity only, not a full 6-hour census.
+      function normalizeBand(band, freqKhz) {
+        var b = String(band || "").toUpperCase().replace(/M$/, "");
+        if (/^\d+$/.test(b)) return b;
+        var derived = bandFromFreqKhz(Number(freqKhz) || 0);
+        return derived ? derived.replace(/M$/, "") : "";
+      }
+      function modeCategory(mode, comment) {
+        var text = (String(mode || "") + " " + String(comment || "")).toUpperCase();
+        if (/\b(FT8|FT4|FT2|JS8|RTTY|PSK31|PSK|SSTV|DIGI|DIGITAL|DIG)\b/.test(text)) return "FT8/DIGI";
+        if (/\b(CW)\b/.test(text)) return "CW";
+        if (/\b(SSB|LSB|USB|PHONE|PH)\b/.test(text)) return "SSB";
+        return "";
+      }
+      function matchesWantedFilters(spot, filters) {
+        filters = filters || {};
+        if (filters.continent && filters.continent !== "All" &&
+            spot.continent !== filters.continent) return false;
+        if (filters.band && filters.band !== "All" &&
+            normalizeBand(spot.band, spot.freqKhz) !== String(filters.band)) return false;
+        if (filters.mode && filters.mode !== "All" &&
+            modeCategory(spot.mode, spot.comment) !== filters.mode) return false;
+        return true;
+      }
+      // Group general spots into station rows. opts: excludeCalls /
+      // excludeEntities (objects used as sets), filters, isNearby(info)
+      // deciding whether a spotter counts as nearby.
+      function wantedStationRows(spots, opts) {
+        opts = opts || {};
+        var excludeCalls = opts.excludeCalls || {};
+        var excludeEntities = opts.excludeEntities || {};
+        var isNearby = opts.isNearby || function () { return true; };
+        var byKey = {}, rows = [];
+        (spots || []).forEach(function (spot) {
+          var call = displayCall(spot.dxcall || spot.call);
+          if (!call || excludeCalls[call]) return;
+          var entity = String(spot.entity || "").trim();
+          if (entity && excludeEntities[entity]) return;
+          if (!matchesWantedFilters(spot, opts.filters)) return;
+          if (!isNearby(spot.info)) return;
+          var band = normalizeBand(spot.band, spot.freqKhz);
+          var mode = modeCategory(spot.mode, spot.comment);
+          var key = call + "|" + band + "|" + mode;
+          var row = byKey[key];
+          if (!row) {
+            row = byKey[key] = {
+              spot: {
+                call: call, entity: entity, rank: null,
+                freqKhz: Number(spot.freqKhz) || 0,
+                band: band ? band + "M" : "",
+                mode: spot.mode || "", comment: spot.comment || "",
+                time: spot.time, spottersTotal: 0,
+                continent: spot.continent || ""
+              },
+              nearby: []
+            };
+            rows.push(row);
+          }
+          if (spot.time > row.spot.time) {
+            row.spot.time = spot.time;
+            row.spot.freqKhz = Number(spot.freqKhz) || row.spot.freqKhz;
+            if (spot.comment) row.spot.comment = spot.comment;
+          }
+          row.spot.spottersTotal++;
+          if (spot.spotter && row.nearby.indexOf(spot.spotter) < 0) {
+            row.nearby.push(spot.spotter);
+          }
+        });
+        rows.sort(function (a, b) {
+          return a.spot.time < b.spot.time ? 1 : a.spot.time > b.spot.time ? -1 : 0;
+        });
+        return rows.slice(0, 50);
+      }
+
+      // General (non-expedition) parsers for the Wanted band. Same
+      // record shape as the expedition parsers, plus entity/continent
+      // of the spotted station when the source or prefix table knows it.
+      function parseHamQthGeneralSpots(payload, cutoffMs) {
+        if (!payload || !Array.isArray(payload.spots)) return null;
+        var spots = [];
+        payload.spots.forEach(function (raw) {
+          var dxcall = displayCall(raw.dxcall);
+          var t = Date.parse(raw.time);
+          if (!dxcall || isNaN(t) || t < cutoffMs) return;
+          var dxInfo = resolveCallsign(dxcall);
+          spots.push({
+            dxcall: dxcall,
+            entity: String(raw.country || (dxInfo && dxInfo.country) || "").trim(),
+            continent: String(raw.continent || (dxInfo && dxInfo.continent) || "").trim().toUpperCase(),
+            spotter: displayCall(raw.spotter),
+            info: resolveCallsign(raw.spotter),
+            freqKhz: Number(raw.freq) || 0,
+            band: raw.band || "",
+            mode: raw.mode || "",
+            comment: String(raw.comment || "").trim(),
+            time: new Date(t).toISOString(),
+            sources: ["HamQTH"]
+          });
+        });
+        return spots;
+      }
+      function parseDxSummitGeneralSpots(payload, cutoffMs) {
+        if (!Array.isArray(payload)) return null;
+        var spots = [];
+        payload.forEach(function (raw) {
+          var dxcall = displayCall(raw.dx_call);
+          var timeText = String(raw.time || "");
+          if (timeText && !/(Z|[+-]\d\d:?\d\d)$/.test(timeText)) timeText += "Z";
+          var t = Date.parse(timeText);
+          var freqKhz = Number(raw.frequency) || 0;
+          if (!dxcall || isNaN(t) || t < cutoffMs || freqKhz < 1000) return;
+          var spotter = cleanSpotterCall(raw.de_call);
+          var dxInfo = resolveCallsign(dxcall);
+          spots.push({
+            dxcall: dxcall,
+            entity: String(raw.dx_country || (dxInfo && dxInfo.country) || "").trim(),
+            continent: dxInfo ? dxInfo.continent : "",
+            spotter: spotter,
+            info: resolveCallsign(spotter),
+            freqKhz: freqKhz,
+            band: bandFromFreqKhz(freqKhz),
+            mode: "",
+            comment: String(raw.info || "").trim(),
+            time: new Date(t).toISOString(),
+            sources: ["DX Summit"]
+          });
+        });
+        return spots;
+      }
+
       function fetchJsonOrNull(url) {
         return fetch(url, { headers: { accept: "application/json" } })
           .then(function (res) {
@@ -2557,6 +2838,7 @@
         var hamqthUrl = "https://www.hamqth.com/api/v2/spots?calls=" +
           encodeURIComponent(calls) + "&limit=200";
 
+        var wantedActive = rareOn && rareTop === "wanted";
         Promise.all([
           fetchJsonOrNull(hamqthUrl).then(function (payload) {
             return payload === null ? null
@@ -2564,11 +2846,34 @@
           }),
           fetchJsonOrNull("https://www.dxsummit.fi/api/v1/spots")
             .then(function (payload) {
-              return payload === null ? null
-                : parseDxSummitSpots(payload, entityByCall, cutoff);
-            })
+              return {
+                expedition: payload === null ? null
+                  : parseDxSummitSpots(payload, entityByCall, cutoff),
+                general: payload === null ? null
+                  : parseDxSummitGeneralSpots(payload, cutoff)
+              };
+            }),
+          // General HamQTH spots only while the Wanted band is on, so
+          // other visitors never pay for the extra request.
+          wantedActive
+            ? fetchJsonOrNull("https://www.hamqth.com/api/v2/spots?limit=200")
+                .then(function (payload) {
+                  return payload === null ? null
+                    : parseHamQthGeneralSpots(payload, cutoff);
+                })
+            : Promise.resolve(null)
         ]).then(function (results) {
-          var combined = combineSpotSources(results[0], results[1]);
+          if (wantedActive) {
+            var wantedCombined = combineSpotSources(results[2], results[1].general);
+            if (wantedCombined === null) {
+              wantedError = true;
+            } else {
+              wantedRawSpots = wantedCombined.spots;
+              wantedFetchedAt = new Date().toISOString();
+              wantedError = false;
+            }
+          }
+          var combined = combineSpotSources(results[0], results[1].expedition);
           if (combined === null) {
             fetchError = "unreachable";
           } else {
@@ -2597,14 +2902,19 @@
       document.getElementById("rare-toggle").addEventListener("click", function () {
         rareOn = !rareOn;
         render();
-        if (rareOn) fetchRare(true);
+        if (rareOn) {
+          fetchRare(true);
+          if (rareTop === "wanted") fetchSpots(true);
+        }
       });
       document.querySelectorAll("[data-rare-top]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          rareTop = Number(btn.dataset.rareTop);
+          rareTop = btn.dataset.rareTop === "wanted"
+            ? "wanted" : Number(btn.dataset.rareTop);
           rareFetchedAt = null;
           render();
           fetchRare(true);
+          if (rareTop === "wanted") fetchSpots(true);
         });
       });
 
