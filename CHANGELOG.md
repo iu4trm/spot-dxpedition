@@ -2,7 +2,7 @@
 
 ## 2026-12-25
 
-- **Language selector EN/IT** at the top of the page, English by default, choice saved in localStorage; Italian translation of the main and dynamic interface strings (callsigns, entity names and spot comments unchanged; What's new entries stay in English). Donation button moved from the footer to the top, next to the language selector.
+- **Language selector EN/IT** at the top of the page, English by default, choice saved in localStorage; Italian translation of the main and dynamic interface strings (callsigns, entity names and spot comments unchanged; What's new entries stay in English).
 
 - **Wanted stations** (prepared locally, not yet deployed): the Rare stations section gains a third threshold, Wanted, for stations beyond the Most Wanted top 150, built only from the general HamQTH (latest ~200) and DX Summit (latest ~50) spots already loaded — no new source, no personal missing-entity list, no QRZ import. Monitored DXpeditions and top-150 entities are excluded; the same spotter selector applies, newest first, capped at 50 rows. Continent, band and mode filters for this section only, All by default, each collapsed to a single button that expands its values and collapses again on choice, with Reset; choices saved only in the browser (localStorage). Honest limit, stated on the page: the Wanted band sees recent activity in the latest spot lists, not every station of the last 6 hours.
 
@@ -42,5 +42,4 @@ All notable changes to Spot DXpedition, newest first.
 - Source code published on GitHub under the MIT licence.
 - Fourth spotter filter added: **Same country**, the narrowest of all, before Same CQ zone / Same time zone / Same continent.
 - Privacy-friendly visit statistics added to the live site (GoatCounter, no cookies). The snippet is not included in this repository copy.
-- Author signature added: by Massimiliano Losini, IU4TRM.
 - First public release: enter your callsign and filter DXpedition spots by spotters in your same CQ zone, same time zone or same continent; "On the air now" and last-6-hours spots from HamQTH, live NOAA propagation indices, real-time grayline map, monitored expedition list. Free static hosting on Netlify.
