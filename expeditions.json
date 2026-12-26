@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "expeditions": [
     {
       "callsign": "5X7W",
@@ -21,6 +21,13 @@
       "endDate": "2026-12-31",
       "lat": 11.55,
       "lon": 104.92
+    },
+    {
+      "callsign": "3D2GE",
+      "entity": "Fiji",
+      "endDate": "2027-01-01",
+      "lat": -18.12,
+      "lon": 178.44
     },
     {
       "callsign": "JD1BMH",
