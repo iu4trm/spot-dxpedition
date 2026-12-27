@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "expeditions": [
     {
       "callsign": "5X7W",
@@ -49,6 +49,13 @@
       "endDate": "2027-01-02",
       "lat": -51.7,
       "lon": -58.8
+    },
+    {
+      "callsign": "C5H",
+      "entity": "Gambia",
+      "endDate": "2027-01-03",
+      "lat": 13.45,
+      "lon": -16.58
     },
     {
       "callsign": "EA8/M9WHU",
