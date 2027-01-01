@@ -1,20 +1,6 @@
 {
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "expeditions": [
-    {
-      "callsign": "VP8TAA",
-      "entity": "Falkland Islands",
-      "endDate": "2026-12-31",
-      "lat": -51.7,
-      "lon": -58.8
-    },
-    {
-      "callsign": "XU7O",
-      "entity": "Cambodia",
-      "endDate": "2026-12-31",
-      "lat": 11.55,
-      "lon": 104.92
-    },
     {
       "callsign": "3D2GE",
       "entity": "Fiji",
@@ -147,6 +133,13 @@
       "endDate": "2027-03-15",
       "lat": 15.5,
       "lon": -86.8
+    },
+    {
+      "callsign": "V51WH",
+      "entity": "Namibia",
+      "endDate": "2027-04-23",
+      "lat": -22.56,
+      "lon": 17.07
     }
   ]
 }
