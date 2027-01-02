@@ -1,27 +1,6 @@
 {
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "expeditions": [
-    {
-      "callsign": "3D2GE",
-      "entity": "Fiji",
-      "endDate": "2027-01-01",
-      "lat": -18.12,
-      "lon": 178.44
-    },
-    {
-      "callsign": "JD1BMH",
-      "entity": "Ogasawara",
-      "endDate": "2027-01-01",
-      "lat": 27.09,
-      "lon": 142.19
-    },
-    {
-      "callsign": "ZD7LC",
-      "entity": "Saint Helena",
-      "endDate": "2027-01-01",
-      "lat": -15.96,
-      "lon": -5.7
-    },
     {
       "callsign": "VP8THW",
       "entity": "Falkland Islands",
